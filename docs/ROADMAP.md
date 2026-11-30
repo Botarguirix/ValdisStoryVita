@@ -1,63 +1,58 @@
-# Valdis Story PSVITA — Roadmap (lo que falta)
+# Valdis Story PSVITA — Roadmap
 
-Actualizado: 2026-11-25 (v0.9.3-alpha: modo Masterquest y Lvl1 con armaduras y Master Scroll; el proyecto sigue desde un PC nuevo; el usuario está probando y anotando errores)
+**Español** · [English](ROADMAP.en.md)
+
+Actualizado: 2026-11-30. Versión publicada: **v0.9.4-alpha**. Siguiente: **1.0, versión final, sin etiqueta alpha**.
 
 Leyenda: ✅ verificado EN LA VITA · 🖥️ solo probado en PC · ⬜ pendiente · 🔶 mejorado, pero queda algo
 
-## Qué falta (resumen, 25-11)
+## Camino a la 1.0
 
-### A. Ahora: lo que está probando el usuario
+La 1.0 sale cuando el juego con los últimos cambios **se haya instalado y probado en la PS Vita**. Hasta entonces la versión sigue siendo 0.9.4-alpha.
 
-| Punto | Qué falta |
-|---|---|
-| 10.1 Errores vistos al probar | ⬜ El usuario confirma que Masterquest funciona, pero hay cosas por resolver y sigue revisando. **Pendiente de que las enumere** (sala, personaje, modo y qué pasó). Se anotan en la sección 10 |
-| 10.2 Rendimiento de Masterquest | ⬜ Sin medir en la Vita. Con ~1 ms por enemigo activo (1.9), x3 en salas cargadas puede bajar de 60 fps. Medir las salas más pobladas con x2 y x3 y decidir si hace falta un tope por sala |
-| 10.3 Masterquest en la Vita | 🔶 Vistos en consola: menú, submenú, partida nueva y activación. Falta ver con captura una sala poblada y varias zonas |
-| 10.4 Lvl1 ampliado | 🖥️ 16 armaduras y 3 Master Scroll: confirmado en PC, falta verlo en la Vita |
+### Paso 1: instalar y probar en la Vita
 
-### B. Entrega de la v0.9.3-alpha
+| # | Qué comprobar | Estado |
+|---|---|---|
+| F.1 | Compilar la versión AOT con los cambios del 30-11 e instalarla | ⬜ |
+| F.2 | **Nueva partida → -Modos extra-**: entrar, volver y cancelar. El menú principal queda como el del juego (10.9) | 🖥️ |
+| F.3 | Boss Rush, Lvl1 y Masterquest arrancan desde esa página | 🖥️ |
+| F.4 | Lvl1: 16 armaduras y 3 Master Scroll (10.4) | 🖥️ |
+| F.5 | Masterquest: salas pobladas en varias zonas (10.3) y fps con x2 y x3 (10.2) | 🔶 menú y activación vistos en la Vita con la versión anterior; fps sin medir |
+| F.6 | Masterquest con nivel máximo 99: subir por encima del 20 jugando, guardar, cargar y ver la pantalla de Estado (10.11) | 🖥️ |
+| F.7 | Recompensas de jefes delante del panel de puntuación, también con el HUD reducido (10.10) | 🖥️ al 100 %; HUD reducido sin revisar |
+| F.8 | Errores que aparezcan durante la prueba: se anotan en la sección 10 y se corrigen antes de la 1.0 | ⬜ |
 
-| Punto | Qué falta |
-|---|---|
-| 10.5 VPK público | ⬜ `build/vita_noaot` 0.9.3 compilado, **sin probar en la Vita**. Probarlo antes de adjuntarlo (reemplaza la AOT instalada: reinstalar la AOT después) |
-| 10.6 Release | ⬜ `main` y la etiqueta `v0.9.3-alpha` ya están en GitHub; la publica el usuario (notas en `docs/PUBLICAR.md`). Sin confirmar que esté publicada |
-| 10.7 AOT instalada en la consola | 🔶 La instalada en la Vita ya trae Masterquest, pero se compiló antes de subir el número de versión (sella 0.9.2). Se corrige al recompilar |
-| 10.8 Submenú de Masterquest | ⬜ Solo en español; falta el texto en inglés según el idioma de MODS |
+### Paso 2: publicar la 1.0
 
-### C. Lo puede comprobar Claude en la Vita (agente: capturas y entradas)
+| # | Tarea | Estado |
+|---|---|---|
+| F.9 | Texto en inglés del submenú de Masterquest (10.8) | ⬜ |
+| F.10 | Subir la versión a 1.0.0 (burbuja, LiveArea y README), sin "alpha" | ⬜ |
+| F.11 | Compilar el VPK público (sin código del juego) y **probarlo en la Vita**; después reinstalar la AOT personal | ⬜ |
+| F.12 | Release `v1.0.0` en GitHub (no pre-release) con ese VPK adjunto. Nunca subir el AOT | ⬜ |
 
-| Punto | Qué ver |
-|---|---|
-| 9.7 Objetos que sueltan los enemigos | Al caer uno, comparar el icono del suelo con el del aviso (con modo dios los jefes no mueren: mejor jugando) |
-| 9.5 Recompensas del jefe | Vencer un jefe y ver que el panel de puntuación no tapa la recompensa (difícil de forzar con el agente) |
-| 9.11 Modo Lvl1 | Una partida completa de arranque en la Vita (junto con 10.4) |
-| 9.1 Cuelgue al abrir cofre | Confirmar con una sesión larga sin cierres |
-
-### D. Necesita al usuario (a mano)
-
-| Punto | Qué hacer |
-|---|---|
-| 9.6 Traducción | Avisar de textos en inglés. Conocido: descripciones del bestiario en Lore |
-| 2.1–2.7 Campaña | Historia completa con los 4 personajes, guardar y cargar, finales, menús, audio |
-| 3.3 Suspender | Suspender y reanudar la Vita en mitad de la partida |
-| 4.1 / 4.4 Controles | Comodidad de L/R y del panel trasero en combate |
-| 1.7 Animaciones | Avisar si algún ataque vuelve a salir sin animación |
-
-### E. Ideas para después
+### Sin comprobar a fondo (no bloquea la 1.0 salvo que aparezca un fallo)
 
 | Punto | Estado |
 |---|---|
-| 8.3 Randomizer | ⬜ |
-| 8.4 Editor de partida / inventario | ⬜ |
-| 8.5 Boss Rush (pulir) | 🔶 Falta jugarlo a mano, modo aleatorio más fino y jefes finales del castillo |
+| 2.1–2.7 Campaña completa con los 4 personajes, finales, guardar y cargar, menús y audio | ⬜ falta jugarla entera a mano |
+| 3.3 Suspender y reanudar en mitad de la partida | ⬜ |
+| 4.1 / 4.4 Comodidad de L/R y del panel trasero | ⬜ a mano |
+| 1.7 Animaciones de ataque · 9.7 icono de los objetos que sueltan los enemigos | 🖥️ |
+| 9.1 Cuelgue al abrir un cofre: confirmar con una sesión larga | 🔶 corregido |
+| 9.6 Traducción: quedan descripciones del bestiario (Lore) y textos dibujados en inglés | 🔶 |
 
-### F. Trabajo que sigue abierto
+### Limitaciones conocidas
 
-| Punto | Estado |
-|---|---|
-| 9.13 Error de GPU | Aparcado (PSVshell al máximo); la telemetría sigue activa |
-| 1.1 / 1.5 / 1.5c / 1.9 / 9.12 Rendimiento | Mejorados; se puede seguir optimizando la versión pública |
-| 5.6 opción ARM | Funciona pero no aporta: queda opcional (`save/vaot_arm`) |
+- 9.13: se han visto cierres por error de la GPU con el reloj de la consola subido. Aparcado, sin causa confirmada.
+- El VPK público (intérprete) es más lento que la versión AOT que cada usuario compila desde su copia.
+- En las ranuras de partida, "Lv/Time/Crew/Location" siguen en inglés: forman parte del dibujo del juego.
+- Boss Rush: Ruckjahl y Dhistahn poseído solo aparecen si ya se grabaron jugando la historia.
+
+### Ideas para después de la 1.0
+
+8.3 Randomizer · 8.4 editor de partida e inventario · 8.5 pulir Boss Rush · más rendimiento en la versión pública · 5.6 opción ARM (queda opcional).
 
 
 ---
@@ -208,7 +203,7 @@ Leyenda: ✅ verificado EN LA VITA · 🖥️ solo probado en PC · ⬜ pendient
 | 9.2 | **Tren (viaje rápido):** las texturas se dibujan delante del personaje, en todos los trenes. Se arregla saliendo al menú y volviendo a entrar | ✅ (el usuario lo confirmó en la Vita: "corregido") (23-11) Causa: durante el viaje el End Step del jugador lo pone en depth 9 (dentro del tren) mientras `tram.go > 0`; al llegar, `tram_travel_script` lo pone a 0 y pide el cambio de sala, pero en el mismo frame el End Step lo vuelve a poner a 9 y llega a la ciudad detrás de la capa de edificios. El menú lo arreglaba porque crea al jugador de nuevo. Corrección del port: si el jugador está en depth 9 sin un tren en marcha, vuelve a 0. Huellas idénticas; falta verlo en la Vita bajando del tren |
 | 9.3 | **El Manawar y Abbigail** (ataques de rayos): bajan a 30–10 fps | ✅ (24-11) **Causa encontrada y corregida:** las colisiones precisas recorrían píxel a píxel todo el cruce de las cajas, y un rayo girado tiene una caja enorme (en cada punto se recalculaba además la trigonometría y las cajas). En PC la fase de colisiones subía a 5–8 ms por frame; en la Vita, 100–220 ms. Ahora cada instancia se prepara una vez y en cada fila solo se prueban las columnas donde la máscara puede estar. PC: frames de más de 6 ms con El Manawar de 111–133 a 1 (la carga); Abbigail, máximo 4 ms. Resultado idéntico al anterior: 0 diferencias comparando ambos métodos en el recorrido de 250 salas y en los dos jefes (`VS_COLCHECK`), huellas idénticas. **Vita (24-11):** El Manawar con la grabación del usuario a 59–63 fps toda la pelea (solo el frame de carga de la sala es lento); el usuario lo confirmó viéndolo |
 | 9.4 | **HUD demasiado grande:** medidor de combos e información en pantalla; reducirlo al menos un 50 % para que todo quepa | ✅ (24-11, visto en la Vita al 50 % con El Manawar: vida, maná e iconos arriba a la izquierda, barra del jefe abajo; los textos "Combate" y "Tiempo" de la barra quedan muy pequeños al 50 %; el usuario juega al 100 %) (23-11) MODS → **HUD: 100 / 85 / 70 / 60 / 50 %** (50 % por defecto). El runner encoge lo que dibujan los scripts del HUD (`ui_wyatt_script` y lo que llama, `draw_ui_overlay_script`, `draw_level_boss_script`, el panel `boss_rating`) hacia su esquina: cada llamada de dibujo elige ancla izquierda/centro/derecha y arriba/abajo según su origen, y un texto se escala entero. Los diálogos y tutoriales y los menús quedan a tamaño normal; los velos de pantalla completa no se tocan. Visto en PC con capturas; falta verlo en la Vita |
-| 9.5 | **Recompensas del jefe** tapadas por el anuncio | 🖥️ (23-11) El panel "Rating" (`boss_rating`) y la banda de la recompensa se dibujaban a la misma altura. Con el HUD encogido, la recompensa queda arriba a la izquierda y el panel arriba al centro, sin taparse (captura en PC con Azudor) |
+| 9.5 | **Recompensas del jefe** tapadas por el anuncio | 🔶 (23-11) Primer arreglo: encoger y mover el panel de puntuación. Sustituido el 30-11 por la corrección del orden de dibujo (10.10) |
 | 9.6 | 🔶 **Traducción:** objetos que aún salen en inglés, zonas (p. ej. "WEST WING…") y descripciones de enemigos en el LORE (p. ej. el soldado ángel) | (23-24/11) Zonas traducidas al dibujar (`lang/es_draw.txt`). **Causas encontradas:** (a) los textos con comillas dobles van entre comillas simples en el GML y el extractor no los veía: 7 diálogos (Gilda, Reina, Vladyn) y una descripción del bestiario, ya traducidos; (b) textos que el juego solo compara (avisos de tutorial "Press [ ] …", nombres del bestiario "Angel Templar", "Angel Zealot", "Demon Bat"…): traducidos al dibujar, 42 en total; los avisos conservan el corchete del botón en el mismo sitio. Revisión estática: el resto sin traducir son nombres propios y créditos. Registro `[idioma] sin traducir` activo para lo que quede jugando **25-11:** visto en la Vita: en la pantalla de Lore, las descripciones del bestiario siguen en inglés (p. ej. Ruckjahl: "A giant feral that has been frozen…", "Soul of the Frozen One") |
 | 9.7 | **Cofres:** a veces el icono que sale no corresponde con lo que es | 🖥️ (24-11) **Corregido en PC; la build con el arreglo ya corre en la Vita** (mismo código). Los objetos salen de los enemigos al morir (`nme_death_script`); falta verlo cuando caiga uno jugando. `basic_item` hace `image_index = type` en su Step y el runner avanzaba la animación después del End Step, antes del dibujo: en el suelo salía el icono del objeto siguiente. Confirmado con los datos del juego: el aviso de recompensa dibuja el frame `type` y los tipos 82–85, que el código trata como fuego, hielo, luz y oscuridad, son justo esos frames de `item_sprite`. Ahora la animación avanza al principio del paso (antes del Begin Step), así lo que el Step deja en `image_index` es lo que se dibuja. Nueva base de huellas (`h4_aot`): AOT, intérprete y AOT de consola idénticos entre sí; recorrido de 170 salas sin cambios ni avisos nuevos. Falta verlo en la Vita abriendo un cofre |
 | 9.8 | **GFX Low:** ya no parpadea, pero hace la partida más lenta en vez de subir o estabilizar los fps | ✅ (24-11, medido en la Vita) Con GFX Low el juego dibuja un frame sí y otro no; el runner hacía que el frame sin dibujo durmiera 16,6 ms desde su propio inicio, y como el cambio de buffer no espera al vsync cuando solo se dibuja uno de cada dos, el juego iba a **~79 pasos por segundo** (demasiado rápido y a tirones; el contador de la Vita mostraba ~39 fps). Ahora todos los frames siguen un mismo reloj de 16,667 ms (si se va más de 50 ms tarde se resincroniza). **Vita, El Manawar:** GFX Low 78,5 → **59** pasos/s; GFX High 60,7 sin cambios. Con GFX Low el juego también baja el máximo de partículas (1000 → 200) |
@@ -218,9 +213,9 @@ Leyenda: ✅ verificado EN LA VITA · 🖥️ solo probado en PC · ⬜ pendient
 | 9.12 | Seguir optimizando | 🔶 (24-11) **Superinstrucciones en el AOT de consola**: contando las operaciones que más se ejecutan (`VS_VAOTSTATS`), las secuencias "variable propia o global + constante + comparar (+ saltar)" y "constante → variable propia" pasan a ser una sola operación que lee la variable en su sitio. PC, escena de prueba: lógica intérprete 0,83 → AOT de consola 0,56 ms (AOT de PC 0,54); huellas idénticas en el escenario y en 170 salas. **Vita (24-11, versión pública, El Manawar):** lógica 8,1 → **6,5 ms** (intérprete 14,6 ms en la misma build: −55 %); 56,2 fps de media (la pelea ya va casi a 60, el resto es dibujo) |
 | 9.13 | **Error de GPU y la Vita se apaga** (aviso del usuario, 24-11: "me la ha estado dando últimamente") | ⏸️ **Aparcado (24-11, decisión del usuario).** El usuario tiene PSVshell al máximo en el primer parámetro (reloj subido: más probable un error de GPU) y uno de los cierres fue en el menú de logros; los demás, al azar. Si vuelve a pasar, `vsrunner.log` ya anota la memoria cada 15 s. Antes: hay 4 volcados `GPUCRASH` en `ux0:data` (23-11 19:41, 23:30; 24-11 00:31, 09:31): tres de partidas del usuario y el último durante la prueba de la pantalla de logros. El log de esa sesión termina en `status_room` (pausa, página Estado) en Boss Rush, con VRAM libre de solo 10,6 MB (17 MB en El Manawar). El aviso al arrancar no los veía (solo buscaba `eboot.bin`): ya los anota. Siguiente: analizar un volcado GPUCRASH y vigilar la VRAM en los menús. Antes: pasó durante la prueba de la pantalla de logros (pausa abierta en Boss Rush). Siguiente: al volver a encenderla, el runner anota en `vsrunner.log` los volcados nuevos (`[cuelgue]`, 9.1); analizarlos con `tools/vita_core.py` y revisar el uso de VRAM/RAM de vitaGL en las líneas `[memoria]` de esa sesión. Quedaron en `save/` los archivos de prueba `bossrush_auto`, `godmode` y `bossrush_only.txt`: retirarlos (con `bossrush_auto` el juego arranca Boss Rush solo). **24-11 (tarde):** el volcado confirma que es VALDIS001 v00.08 (hilos: principal, recolector de vitaGL, cola de pantalla, audio), pero el formato de `GPU_INFO` no está documentado: no da dirección ni causa. Revisado: el juego no usa superficies ni capturas en la pausa; las subidas DXT de vitaGL copian a memoria temporal propia (seguras). Telemetría nueva: `[memoria]` cada 15 s y en cada cambio de sala, con texturas cargadas; `save/monkeypausa` abre la pausa en las pruebas. Prueba de 40 min sin error (pero se quedó en el menú de hechizos: poco estrés). Dato: la **VRAM libre baja a 4,5 MB** (el total libre de vitaGL sigue en ~110 MB porque las texturas pasan a RAM). |
 
-## 10. Revisión del 25-11 (Masterquest y PC nuevo)
+## 10. Revisiones del 25-11 y 30-11 (Masterquest y modos extra)
 
-Aquí se anotan los errores que el usuario vaya encontrando al probar la v0.9.3.
+Aquí se anotan los errores y mejoras que el usuario vaya encontrando antes de la 1.0.
 
 | # | Error o mejora | Sala / modo | Estado |
 |---|---|---|---|
