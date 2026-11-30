@@ -2,39 +2,38 @@
 
 [Español](ROADMAP.md) · **English**
 
-Updated: 2026-11-30. Published version: **v0.9.4-alpha**. Next: **1.0, the final version, without the alpha tag**.
+Updated: 2026-11-30. Published version: **1.0**.
 
 Legend: ✅ verified ON THE VITA · 🖥️ tested on PC only · ⬜ pending · 🔶 improved, something left
 
 This is the English version. The [Spanish roadmap](ROADMAP.md) keeps the detailed engineering notes and console measurements; here the history is summarised.
 
-## Road to 1.0
+## Pending after 1.0
 
-1.0 ships once the game with the latest changes **has been installed and tested on a PS Vita**. Until then the version stays at 0.9.4-alpha.
-
-### Step 1: install and test on the Vita
-
-| # | What to check | Status |
+| # | What | Status |
 |---|---|---|
-| F.1 | Build the AOT version with the 30 Nov changes and install it | ⬜ |
-| F.2 | **New Game → -Extra Modes-**: enter, go back and cancel. The main menu matches the original game (10.9) | 🖥️ |
-| F.3 | Boss Rush, Lvl1 and Masterquest start from that page | 🖥️ |
-| F.4 | Lvl1: 16 armors and 3 Master Scrolls (10.4) | 🖥️ |
-| F.5 | Masterquest: populated rooms in several areas (10.3) and frame rate with x2 and x3 (10.2) | 🔶 menu and activation seen on the Vita with the previous build; frame rate not measured |
-| F.6 | Masterquest with level cap 99: level past 20 by playing, save, load and check the Status screen (10.11) | 🖥️ |
-| F.7 | Boss rewards drawn in front of the rating panel, also with a smaller HUD (10.10) | 🖥️ at 100 %; smaller HUD not checked |
-| F.8 | Bugs found while testing: listed in section 10 of the Spanish roadmap and fixed before 1.0 | ⬜ |
+| F.1 | AOT 0.9.4 installed, launched and played by the user | ✅ (30 Nov) |
+| F.2 | **New Game → -Extra Modes-**: row, page, back and cancel | ✅ (30 Nov, screenshots) |
+| F.6 | Level cap 99: the user reached 51 (helped by the cheats menu). The Spanish "MÁX" bug is fixed and a softer curve applied: still to be seen on the Vita, plus save and load | 🖥️ |
+| F.4 / F.5 / F.7 | Lvl1 (armors and Master Scrolls), Masterquest frame rate with x2 and x3 in more rooms, boss rewards with a smaller HUD | 🔶 no bugs reported by the user; not checked one by one. x3 + 6 extras in outer_slum_2: 40–57 fps |
+| F.9 | English text for the Masterquest submenu | ⬜ |
+| F.11 | Test the public 1.0 VPK on the Vita and attach it to the release | ⬜ |
 
-### Step 2: publish 1.0
+## Future: Dark Souls mode (requested by the user, 30 Nov)
 
-| # | Task | Status |
-|---|---|---|
-| F.9 | English text for the Masterquest submenu (10.8) | ⬜ |
-| F.10 | Bump the version to 1.0.0 (bubble, LiveArea and README), without "alpha" | ⬜ |
-| F.11 | Build the public VPK (no game code) and **test it on the Vita**; then reinstall the personal AOT build | ⬜ |
-| F.12 | GitHub release `v1.0.0` (not a pre-release) with that VPK attached. The AOT build is never uploaded | ⬜ |
+⬜ Not started. A New Game+ where every run is harder.
 
-### Not thoroughly checked (does not block 1.0 unless a bug shows up)
+| # | Idea |
+|---|---|
+| DS.1 | **Chained New Game+:** beating the game starts a new run, with stronger enemies each time |
+| DS.2 | **All weapons and skills** are kept |
+| DS.3 | **Much higher level cap**, ideally **999**, with its own experience curve |
+| DS.4 | **Repeatable skill points:** invest several times in the same skill, each point adding an extra percentage, ideally a different one per skill |
+| DS.5 | **Run counter:** save and show how many times the game has been beaten (New Game +1, +2…) |
+
+To decide before starting: enemy health and damage growth per run and any limit; the curve up to 999; percentage and limit per skill; what else carries over (equipment, items, souls); where the counter is shown. Numbers, bars and text boxes must be checked at level 999.
+
+### Not thoroughly checked 
 
 | Item | Status |
 |---|---|
@@ -52,7 +51,7 @@ This is the English version. The [Spanish roadmap](ROADMAP.md) keeps the detaile
 - In save slots, "Lv/Time/Crew/Location" stay in English: they are part of the game's artwork.
 - Boss Rush: Ruckjahl and possessed Dhistahn only appear if they were already recorded by playing the story.
 
-### Ideas for after 1.0
+### Other ideas
 
 8.3 Randomizer · 8.4 save and inventory editor · 8.5 Boss Rush polish · more speed in the public build · 5.6 ARM code generation (stays optional).
 
@@ -92,13 +91,13 @@ This is the English version. The [Spanish roadmap](ROADMAP.md) keeps the detaile
 
 - Chest crash after long sessions (sound cache), train travel draw order, empty textures, Quit to main menu, GFX Low flicker and speed, item icons.
 
-### Changes of 30 November (v0.9.4-alpha, tested on PC only)
+### Changes of 30 November (0.9.4-alpha and 1.0)
 
 | # | Change |
 |---|---|
 | 10.9 | New modes moved from the main menu into **New Game → Extra Modes** (press up from Normal) |
 | 10.10 | Boss rewards were drawn behind the rating panel; now drawn in front, as in the original game |
-| 10.11 | Masterquest level cap 20 or 99. Levels past 20 are earned with the game's own experience curve and rules, so reaching 99 is slow |
+| 10.11 | Masterquest level cap 20 or 99. Levels past 20 are earned in combat, with a softer curve (14,000 + 700 per level above 20); the game's other experience rules still apply. A Spanish-language bug that showed MAX instead of the experience was fixed |
 
 ## Testing tools and project rules
 

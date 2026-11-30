@@ -14,6 +14,63 @@ El repositorio local ya está listo: la carpeta del repo (`ValdisStoryVita`), ra
 
 > Commits nuevos: en GitHub Desktop, revisa la lista de cambios antes de **Commit to main** + **Push origin**. Si aparece cualquier archivo del juego, un `.vpk`, un `.dat` o `tools/local.env`, no lo subas.
 
+## Release v1.0.0 (30-11)
+
+Etiqueta `v1.0.0`, título `Valdis Story PSVITA 1.0`, marcado como Latest. VPK público (intérprete): `build\vita_noaot\vsvita.vpk`. **Sin probar en la Vita.** Nunca subir el AOT.
+
+### Notas del release 1.0 (copiar y pegar)
+
+```markdown
+## Valdis Story PSVITA 1.0
+
+Port nativo de **Valdis Story: Abyssal City** para PS Vita: un runner propio de GameMaker Studio 1.x en C++17. El juego se convierte desde **tu copia de Steam** en la propia consola.
+
+**ULTRA IA VIBECODED!** Todo el código, las herramientas y la documentación los escribió una IA con Claude Code (Claude Opus 5.5 y Claude Sonnet 5.5); el usuario dirige y prueba en una PS Vita real.
+
+> ⚠️ **No incluye el juego.** Necesitas una copia legal de Steam (build 722041, App ID 252030; ver README). Valdis Story es propiedad de Endless Fluff Games; proyecto de fans sin ánimo de lucro.
+
+### Qué incluye
+- El juego en la PS Vita, en inglés o español latino, con controles de Vita, fuentes y tamaño de texto, HUD ajustable, logros locales y menú de TRUCOS.
+- **Modos extra** (Nueva partida → arriba desde Normal; se desbloquean al terminar el juego):
+  - **Boss Rush:** los jefes de la historia seguidos.
+  - **Lvl1:** sin subir de nivel, con las armas, las armaduras, el doble salto y 3 Master Scroll.
+  - **Masterquest:** enemigos x1 a x3 y hasta 6 extra por sala, con nivel máximo 20 o 99.
+- Versión rápida (AOT) que cada usuario compila desde su copia con `tools/build_aot_vpk.sh`.
+
+### Cambios desde la 0.9.4-alpha
+- Nivel 99: curva de experiencia suave. Del 20 al 98 cada nivel pide 14 000 + 700 × (nivel − 20); unos 3,3 millones en total del 20 al 99.
+- Corregido: en español, la pantalla de Estado mostraba «MÁX» en vez de la experiencia por encima del nivel 20.
+- Corregido: una ranura de Masterquest antigua podía quedar con el nivel máximo 99 sin haberlo elegido.
+
+### Pruebas
+- La versión AOT 0.9.4 se jugó en una PS Vita real; el único fallo reportado fue el de la experiencia por encima del nivel 20.
+- **Las correcciones y la curva nueva de la 1.0 solo se han comprobado en PC.**
+- **El VPK público (intérprete) de la 1.0 no se ha probado en la consola.**
+- La campaña completa con los 4 personajes y suspender/reanudar no se han probado a fondo.
+
+### Problemas conocidos
+- El submenú de Masterquest está solo en español.
+- Masterquest con muchos enemigos baja de 60 fps (en una de las salas más pesadas, x3 con 6 extra: entre 40 y 57 fps con la versión AOT).
+- Algunas descripciones del bestiario (Lore) y textos dibujados siguen en inglés.
+- Se han visto cierres por error de la GPU con el reloj de la consola subido.
+
+### Instalación
+1. Instala `vsvita.vpk` con VitaShell. Necesitas `ur0:data/libshacccg.suprx` (extráelo con ShaRKBR33D).
+2. Copia `data.win`, `data_1/`, `data_2/`, `data_5/` y los `music_*.ogg` de tu carpeta de Steam a `ux0:data/valdis/game/`.
+3. Abre el juego: el primer arranque convierte los datos. Pulsa SELECT para elegir español y el resto de opciones.
+
+---
+
+## English
+
+Native port of **Valdis Story: Abyssal City** to PS Vita. **The game is not included:** you need a legal Steam copy (build 722041). Fan project, not for profit; Valdis Story belongs to Endless Fluff Games.
+
+- Extra modes under **New Game** (press up from Normal; unlocked by finishing the game): Boss Rush, Lvl1 and Masterquest (enemies x1–x3, up to 6 extras per room, level cap 20 or 99 with a softer curve above level 20).
+- Since 0.9.4-alpha: softer level curve, and two Masterquest level cap bugs fixed.
+- The 0.9.4 AOT build was played on a real Vita. **The 1.0 fixes were checked on PC only, and the public 1.0 VPK has not been tested on the console.**
+- Known issues: the Masterquest submenu is Spanish only; heavy Masterquest rooms drop below 60 fps; GPU crashes have been seen with the console overclocked.
+```
+
 ## Release v0.9.4-alpha (30-11)
 
 Etiqueta `v0.9.4-alpha`, pre-release, título `Valdis Story PSVITA v0.9.4-alpha`. VPK público (intérprete): `build\vita_noaot\vsvita.vpk`. **Sin probar en la Vita.** Nunca subir el AOT.

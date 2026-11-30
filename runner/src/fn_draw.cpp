@@ -295,7 +295,7 @@ void Game::drawText(double x, double y, const std::string& s0, double xs, double
     if (gMods.tsize < 100) { double k = gMods.tsize / 100.0; xs *= k; ys *= k; if (w > 0) w /= k; }
     const std::string* al = logroMenuAlias(s0);
     if (!al) al = langDrawAlias(s0);
-    if (!gMaxTextSwap.empty() && s0 == "MAX") al = &gMaxTextSwap;   // Masterquest con tope 99
+    if (!gMaxTextSwap.empty() && (s0 == "MAX" || s0 == "M\xC3\x81X")) al = &gMaxTextSwap;   // Masterquest con tope 99
     const std::string& s = al ? *al : s0;
     const RFont& f = gFonts[fontCur];
     std::vector<std::string> lines;

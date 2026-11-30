@@ -535,7 +535,7 @@ void activate(Game& g, int k, int dir) {   // dir 0 = X; -1/+1 = izquierda/derec
             if (dir != 0) break;
             if (!inGameplay(g) || gVarXp < 0 || gVarXpMax < 0) { say("Solo dentro de la partida"); break; }
             g.globals[gVarXp] = Value(g.globals[gVarXpMax].num() + 1);   // el propio juego sube el nivel en el Step del jugador
-            say("Subes un nivel (máximo 20)");
+            say("Subes un nivel (máximo 20; 99 en Masterquest)");
             break;
         case C_POINTS:
             if (dir != 0) break;

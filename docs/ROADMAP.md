@@ -2,37 +2,36 @@
 
 **Español** · [English](ROADMAP.en.md)
 
-Actualizado: 2026-11-30. Versión publicada: **v0.9.4-alpha**. Siguiente: **1.0, versión final, sin etiqueta alpha**.
+Actualizado: 2026-11-30. Versión publicada: **1.0**.
 
 Leyenda: ✅ verificado EN LA VITA · 🖥️ solo probado en PC · ⬜ pendiente · 🔶 mejorado, pero queda algo
 
-## Camino a la 1.0
+## Pendiente después de la 1.0
 
-La 1.0 sale cuando el juego con los últimos cambios **se haya instalado y probado en la PS Vita**. Hasta entonces la versión sigue siendo 0.9.4-alpha.
-
-### Paso 1: instalar y probar en la Vita
-
-| # | Qué comprobar | Estado |
+| # | Qué | Estado |
 |---|---|---|
-| F.1 | Compilar la versión AOT con los cambios del 30-11 e instalarla | ⬜ |
-| F.2 | **Nueva partida → -Modos extra-**: entrar, volver y cancelar. El menú principal queda como el del juego (10.9) | 🖥️ |
-| F.3 | Boss Rush, Lvl1 y Masterquest arrancan desde esa página | 🖥️ |
-| F.4 | Lvl1: 16 armaduras y 3 Master Scroll (10.4) | 🖥️ |
-| F.5 | Masterquest: salas pobladas en varias zonas (10.3) y fps con x2 y x3 (10.2) | 🔶 menú y activación vistos en la Vita con la versión anterior; fps sin medir |
-| F.6 | Masterquest con nivel máximo 99: subir por encima del 20 jugando, guardar, cargar y ver la pantalla de Estado (10.11) | 🖥️ |
-| F.7 | Recompensas de jefes delante del panel de puntuación, también con el HUD reducido (10.10) | 🖥️ al 100 %; HUD reducido sin revisar |
-| F.8 | Errores que aparezcan durante la prueba: se anotan en la sección 10 y se corrigen antes de la 1.0 | ⬜ |
-
-### Paso 2: publicar la 1.0
-
-| # | Tarea | Estado |
-|---|---|---|
+| F.1 | Versión AOT 0.9.4 instalada, arrancada y jugada por el usuario | ✅ (30-11) |
+| F.2 | **Nueva partida → -Modos extra-**: fila, página, Volver y cancelar | ✅ (30-11, capturas) |
+| F.6 | Nivel máximo 99: el usuario llegó al 51 (con ayuda de TRUCOS). Corregido el "MÁX" en español y aplicada la curva suave (10.11–10.13): falta verlo en la Vita y guardar y cargar | 🖥️ |
+| F.4 / F.5 / F.7 | Lvl1 (armaduras y Master Scroll), fps de Masterquest con x2 y x3 en más salas y recompensas de jefes con el HUD reducido | 🔶 el usuario no reportó fallos; sin medir uno por uno. x3 + 6 extra en outer_slum_2: 40–57 fps |
 | F.9 | Texto en inglés del submenú de Masterquest (10.8) | ⬜ |
-| F.10 | Subir la versión a 1.0.0 (burbuja, LiveArea y README), sin "alpha" | ⬜ |
-| F.11 | Compilar el VPK público (sin código del juego) y **probarlo en la Vita**; después reinstalar la AOT personal | ⬜ |
-| F.12 | Release `v1.0.0` en GitHub (no pre-release) con ese VPK adjunto. Nunca subir el AOT | ⬜ |
+| F.11 | Probar en la Vita el VPK público 1.0 y adjuntarlo al release | ⬜ |
 
-### Sin comprobar a fondo (no bloquea la 1.0 salvo que aparezca un fallo)
+## Futuro: modo Dark Souls (pedido del usuario, 30-11)
+
+⬜ Sin empezar. Es un New Game+ en el que cada vuelta es más difícil.
+
+| # | Idea |
+|---|---|
+| DS.1 | **New Game+ encadenado:** al vencer el juego se empieza otra vuelta y los enemigos son más fuertes en cada una |
+| DS.2 | Se conservan **todas las armas y habilidades** |
+| DS.3 | **Nivel máximo ampliado**, idealmente **999**, con su curva de experiencia |
+| DS.4 | **Puntos de habilidad repetibles:** invertir varias veces en la misma habilidad, y cada punto la mejora un porcentaje extra. Lo ideal: un porcentaje distinto según la habilidad |
+| DS.5 | **Contador de vueltas:** guardar y mostrar cuántas veces se ha vencido el juego (New Game +1, +2…) |
+
+Por decidir antes de empezar: cuánto suben vida y daño enemigos por vuelta y si tienen tope; la curva hasta 999; el porcentaje y el tope de cada habilidad; qué más se conserva entre vueltas (equipo, objetos, almas); dónde se muestra el contador. Hay que revisar que con 999 niveles no se rompan cifras, barras ni cajas de texto.
+
+### Sin comprobar a fondo 
 
 | Punto | Estado |
 |---|---|
@@ -50,7 +49,7 @@ La 1.0 sale cuando el juego con los últimos cambios **se haya instalado y proba
 - En las ranuras de partida, "Lv/Time/Crew/Location" siguen en inglés: forman parte del dibujo del juego.
 - Boss Rush: Ruckjahl y Dhistahn poseído solo aparecen si ya se grabaron jugando la historia.
 
-### Ideas para después de la 1.0
+### Otras ideas
 
 8.3 Randomizer · 8.4 editor de partida e inventario · 8.5 pulir Boss Rush · más rendimiento en la versión pública · 5.6 opción ARM (queda opcional).
 
@@ -221,4 +220,6 @@ Aquí se anotan los errores y mejoras que el usuario vaya encontrando antes de l
 |---|---|---|---|
 | 10.9 | Pasar los modos nuevos del menú principal a **Nueva partida**: fila **-Modos extra-** encima de "Game Mode" (arriba desde Normal) con Boss Rush, Lvl1, Masterquest y Volver. Lvl1 y Masterquest vuelven a la lista de dificultades. El menú principal queda como el del juego | Título | 🖥️ (30-11) |
 | 10.10 | **Recompensas del jefe** detrás del panel de puntuación. Causa: `boss_rating` y `general_control` tienen la misma profundidad (-20) y el panel se pintaba encima. Ahora el panel va un nivel detrás; se quita el apaño de 9.5 que lo encogía y lo movía | Jefes | 🖥️ (30-11, Boss Rush con Yeti) |
-| 10.11 | Masterquest: opción **Nivel máximo 20 / 99**. Con 99 se sigue subiendo con la experiencia del juego (misma curva, 35 × nivel², y mismos puntos por nivel). Se anota por ranura. Las reglas de experiencia del juego no cambian (se reduce a la mitad si el nivel supera 4 veces el de los enemigos), así que llegar al 99 es lento | Masterquest | 🖥️ (30-11, con experiencia inyectada para la prueba) |
+| 10.11 | Masterquest: opción **Nivel máximo 20 / 99**. Con 99 se sigue subiendo con la experiencia del juego (mismos puntos por nivel; curva suave elegida por el usuario: del 20 al 98 cada nivel pide 14 000 + 700 × (nivel − 20), unos 3,3 millones en total en vez de 11,1 con la fórmula del juego). Se anota por ranura. Las reglas de experiencia del juego no cambian (se reduce a la mitad si el nivel supera 4 veces el de los enemigos), así que llegar al 99 es lento | Masterquest | 🖥️ (30-11, con experiencia inyectada para la prueba) |
+| 10.12 | En español la pantalla de Estado mostraba MÁX en vez de la experiencia por encima del 20 (visto por el usuario en la Vita, nivel 51). El cambio solo reconocía MAX sin tilde | Masterquest | 🖥️ (30-11) corregido, captura en PC en español |
+| 10.13 | masterquest.txt: una línea antigua de 4 datos tomaba el 5.º de la línea siguiente y activaba el tope 99 en esa ranura | Masterquest | 🖥️ (30-11) corregido |

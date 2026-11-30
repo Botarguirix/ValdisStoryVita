@@ -344,7 +344,8 @@ std::map<int, MqCfg> mqSlots() {
     if (!bgio::read(gSaveDir + "/masterquest.txt", t)) return m;
     for (size_t p = 0; p < t.size();) {
         int s = 0; MqCfg c;
-        if (std::sscanf(t.c_str() + p, "%d %d %d %d %d", &s, &c.mult, &c.extra, &c.any, &c.cap99) >= 4 && s > 0) m[s] = c;
+        std::string line = t.substr(p, t.find('\n', p) - p);   // linea a linea: las antiguas no traen nivel99
+        if (std::sscanf(line.c_str(), "%d %d %d %d %d", &s, &c.mult, &c.extra, &c.any, &c.cap99) >= 4 && s > 0) { c.cap99 = c.cap99 == 1; m[s] = c; }
         size_t e = t.find('\n', p); if (e == std::string::npos) break; p = e + 1;
     }
     return m;
@@ -460,6 +461,9 @@ bool isMenuRoomPub(const std::string& n);   // debugtour.cpp
 // ---- Masterquest con nivel maximo 99. El juego corta en el 20 dentro del Step del jugador (no sube y deja la barra llena);
 // vm.cpp guarda la experiencia antes de ese Step y aqui, despues, se deshace el corte y se sube igual que lo hace el juego.
 bool mqCap99Active() { return gMqActive && gMqRun.cap99; }
+// Experiencia para subir del nivel lv con el tope en 99. Hasta el 19, la del juego (35 x nivel^2); desde el 20, curva suave
+// elegida por el usuario: 14000 y 700 mas por cada nivel (del 20 al 99: ~3,3 millones en vez de ~11,1).
+double mqXpNeed(double lv) { return lv < 20 ? 35 * lv * lv : 14000 + 700 * (lv - 20); }
 bool mqCapBefore(Game& g, double& xp, double& lv) {
     if (!mqCap99Active()) return false;
     xp = gnum(g, "xp"); lv = gnum(g, "wyatt_lv");
@@ -468,14 +472,15 @@ bool mqCapBefore(Game& g, double& xp, double& lv) {
 void mqCapAfter(Game& g, Instance* p, double xp, double lv) {
     double now = gnum(g, "wyatt_lv");
     if (now < 20 || lv >= 99) return;   // en el 99 se queda el comportamiento del juego (barra llena)
-    double need = 35 * lv * lv;
+    double need = mqXpNeed(lv);
+    gset(g, "xp_max", mqXpNeed(now));   // el Step del juego lo acaba de poner con su formula
     if (now > lv) { gset(g, "xp", xp - need); return; }   // subio el propio juego (19 -> 20): se conserva lo que sobra
     if (xp < need) { gset(g, "xp", xp); return; }
     gset(g, "xp", xp - need);
     gset(g, "wyatt_lv", lv + 1);
     gset(g, "point_stat", gnum(g, "point_stat") + 1);
     gset(g, "point_skill", gnum(g, "point_skill") + 1);
-    gset(g, "xp_max", 35 * (lv + 1) * (lv + 1));
+    gset(g, "xp_max", mqXpNeed(lv + 1));
     auto it = g.d.scriptByName.find("player_stat_adjust_script");
     if (p && it != g.d.scriptByName.end()) { Ctx c; c.self = p; c.other = p; g.runScript(it->second, c, nullptr, 0); }
     iset(g, p, "hp", gnum(g, "set_hp"));
