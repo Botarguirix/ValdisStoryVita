@@ -224,4 +224,6 @@ Aquí se anotan los errores que el usuario vaya encontrando al probar la v0.9.3.
 
 | # | Error o mejora | Sala / modo | Estado |
 |---|---|---|---|
-| — | Pendiente de la lista del usuario | | ⬜ |
+| 10.9 | Pasar los modos nuevos del menú principal a **Nueva partida**: fila **-Modos extra-** encima de "Game Mode" (arriba desde Normal) con Boss Rush, Lvl1, Masterquest y Volver. Lvl1 y Masterquest vuelven a la lista de dificultades. El menú principal queda como el del juego | Título | 🖥️ (30-11) |
+| 10.10 | **Recompensas del jefe** detrás del panel de puntuación. Causa: `boss_rating` y `general_control` tienen la misma profundidad (-20) y el panel se pintaba encima. Ahora el panel va un nivel detrás; se quita el apaño de 9.5 que lo encogía y lo movía | Jefes | 🖥️ (30-11, Boss Rush con Yeti) |
+| 10.11 | Masterquest: opción **Nivel máximo 20 / 99**. Con 99 se sigue subiendo con la experiencia del juego (misma curva, 35 × nivel², y mismos puntos por nivel). Se anota por ranura. Las reglas de experiencia del juego no cambian (se reduce a la mitad si el nivel supera 4 veces el de los enemigos), así que llegar al 99 es lento | Masterquest | 🖥️ (30-11, con experiencia inyectada para la prueba) |

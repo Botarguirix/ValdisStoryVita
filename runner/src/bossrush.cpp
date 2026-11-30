@@ -75,7 +75,10 @@ const char* kChars[] = {"", "Wyatt", "Reina", "Vladyn", "Gilda"};
 enum class St { Off, Menu, Restart, Load, Fight, Won, Dead, Done };
 int gTitleAt = -1;
 St gSt = St::Off;
-bool gSel = false;                 // cursor en "-Boss Rush-" del menu principal
+// Modos extra dentro de "Nueva partida": en la pagina de dificultad hay una fila "-Modos extra-" encima de "-Game Mode-"
+// (arriba desde "-Normal-") que abre una pagina propia. intro_page 2 no existe en el juego: no dibuja ni mueve nada.
+bool gOnExtraRow = false;          // cursor en "-Modos extra-" (pagina de dificultad)
+int gExtraRow = 0;                 // fila de la pagina de modos extra: 0 Boss Rush, 1 Lvl1, 2 Masterquest, 3 Volver
 int gMenuRow = 0, gChar = 1, gModeRandom = 0;
 int gIdx = 0, gFightAt = 0, gWonAt = 0, gRepeat = 0; bool gRatingSeen = false; uint32_t gPrev = 0; bool gBlock = false;
 bool gPlaced = true;               // sin instantanea: falta poner al jugador en una entrada de la sala
@@ -244,7 +247,7 @@ bool loadBoss(Game& g, int bi) {
 }
 
 void finish(Game& g, bool toTitle) {
-    gSt = St::Off; gSel = false;
+    gSt = St::Off; gOnExtraRow = false;
     bgio::setSandbox(false);
     if (toTitle) g.restartRequested = true;
 }
@@ -268,35 +271,49 @@ void startRun(Game& g) {
 }
 int fmtTime(int frames, char* b, size_t n) { int s = frames / 60; return std::snprintf(b, n, "%d:%02d", s / 60, s % 60); }
 
-// ---- menu principal: "-Boss Rush-" debajo de "-Salir-"
-bool onTitlePage0(Game& g) {
+// ---- modos extra en las paginas de "Nueva partida" (el menu principal queda como el del juego)
+bool onTitleMenu(Game& g) {
     Instance* c = gc(g);
-    return c && roomName(g) == "start_game" && ivar(g, c, "intro_page") == 0 && ivar(g, c, "intro_menu") == 1 && ivar(g, c, "intro_menu_fade") > 0.5;
+    return c && roomName(g) == "start_game" && ivar(g, c, "intro_menu") == 1;
 }
-void viewDraw(Game& g) {
-    if (gSt != St::Off || !onTitlePage0(g) || !unlocked(g)) return;
-    Instance* c = gc(g);
+// una fila con el mismo fondo y letra que las del juego; y = altura del texto
+void titleRow(Game& g, Instance* c, int y, int frame, const char* t, bool sel, uint32_t selColor) {
     double mx = ivar(g, c, "menu_x"), my = ivar(g, c, "menu_y"), sx = ivar(g, c, "splash_x"), vert = ivar(g, c, "vert");
     double tr = ivar(g, c, "intro_trans_5"), fade = ivar(g, c, "intro_menu_fade");
     auto sit = g.d.spriteByName.find("ui_start");
-    if (sit != g.d.spriteByName.end()) g.drawSpriteFrame(sit->second, 2, sx + 92 + tr, vert + 472 - 12, 1, 1, 0, 0xFFFFFF, fade);
+    if (sit != g.d.spriteByName.end()) g.drawSpriteFrame(sit->second, frame, sx + 92 + tr, vert + y - 22, 1, 1, 0, 0xFFFFFF, fade);
     int ha = g.drawHalign; g.drawHalign = 1;
-    if (gSel) g.drawText(mx + 200 + tr, my + 482, "-Boss Rush-", 0.75, 0.75, 0, 0xFFB15F, 0xFFB15F, 0x00CCFF, 0x00CCFF, fade, -1, -1);
-    else g.drawText(mx + 200 + tr, my + 482, "-Boss Rush-", 0.75, 0.75, 0, 0, 0, 0x404040, 0x404040, fade, -1, -1);
+    if (sel) g.drawText(mx + 200 + tr, my + y, t, 0.75, 0.75, 0, selColor, selColor, 0x00CCFF, 0x00CCFF, fade, -1, -1);
+    else g.drawText(mx + 200 + tr, my + y, t, 0.75, 0.75, 0, 0, 0, 0x404040, 0x404040, fade, -1, -1);
     g.drawHalign = ha;
-    void viewDrawLv1(Game& g); viewDrawLv1(g);
-    void viewDrawMq(Game& g); viewDrawMq(g);
+}
+const char* pendingModeLabel();
+void viewDraw(Game& g) {
+    if (gSt != St::Off || !onTitleMenu(g) || !unlocked(g)) return;
+    Instance* c = gc(g);
+    int page = (int)ivar(g, c, "intro_page");
+    bool es = gMods.lang == 1;
+    if (page == 1) {
+        const char* p = pendingModeLabel();   // modo ya elegido: solo falta la dificultad
+        titleRow(g, c, 206, 2, p ? p : es ? "-Modos extra-" : "-Extra Modes-", p || gOnExtraRow, 0x5FB1FF);
+    } else if (page == 2) {
+        titleRow(g, c, 252, 2, es ? "-Modos extra-" : "-Extra Modes-", true, 0x5FB1FF);
+        titleRow(g, c, 298, 1, "-Boss Rush-", gExtraRow == 0, 0xFFB15F);
+        titleRow(g, c, 344, 2, es ? "-Modo Lvl1-" : "-Lvl1 Mode-", gExtraRow == 1, 0x5FB1FF);
+        titleRow(g, c, 390, 1, "-Masterquest-", gExtraRow == 2, 0x5F5FFF);
+        titleRow(g, c, 436, 2, es ? "-Volver-" : "-Back-", gExtraRow == 3, 0x00CCFF);
+    }
 }
 
 int countSnaps(int ch) { int n = 0; for (auto& b : kBosses) if (fileThere(snapPath(ch, b.n))) n++; return n; }
 
-// ---- Modo Nivel 1 (9.11, pedido del usuario): "-Modo Lvl1-" debajo de "-Boss Rush-", desbloqueado igual (al terminar el
-// juego). Empieza una partida nueva normal (dificultad, ranura, personaje) en la que nunca se sube de nivel (la
+// ---- Modo Nivel 1 (9.11, pedido del usuario): "-Modo Lvl1-" en la pagina de modos extra, desbloqueado igual (al terminar
+// el juego). Empieza una partida nueva normal (dificultad, ranura, personaje) en la que nunca se sube de nivel (la
 // experiencia se queda en 0, asi no hay puntos de atributo ni de talento), pero se tienen las armas 1-5 con su hechizo
 // base (Purgatorio, Cuervo, Serafico, Caparazon; lo mismo que el bloque de trucos del propio juego) y el doble salto. Las
 // mejoras de hechizos se siguen comprando. Las ranuras en este modo se anotan en save/nivel1.txt: al cargarlas sigue
 // activo; una partida nueva normal en esa ranura lo quita.
-bool gSelLv1 = false, gLv1Pending = false, gLv1Active = false, gLv1NewGame = false, gLv1Decided = false; int gLv1Inject = 0;
+bool gLv1Pending = false, gLv1Active = false, gLv1NewGame = false, gLv1Decided = false;
 std::string lv1Path() { return gSaveDir + "/nivel1.txt"; }
 std::vector<int> lv1Slots() {
     std::vector<int> v; std::string t;
@@ -308,20 +325,7 @@ void lv1Write(const std::vector<int>& v) {
     for (int s : v) o += std::to_string(s) + "\n";
     bgio::write(lv1Path(), o);
 }
-void viewDrawLv1(Game& g) {
-    Instance* c = gc(g);
-    double mx = ivar(g, c, "menu_x"), my = ivar(g, c, "menu_y"), sx = ivar(g, c, "splash_x"), vert = ivar(g, c, "vert");
-    double tr = ivar(g, c, "intro_trans_5"), fade = ivar(g, c, "intro_menu_fade");
-    auto sit = g.d.spriteByName.find("ui_start");
-    if (sit != g.d.spriteByName.end()) g.drawSpriteFrame(sit->second, 1, sx + 92 + tr, vert + 518 - 12, 1, 1, 0, 0xFFFFFF, fade);
-    int ha = g.drawHalign; g.drawHalign = 1;
-    const char* t = gMods.lang == 1 ? "-Modo Lvl1-" : "-Lvl1 Mode-";
-    if (gSelLv1) g.drawText(mx + 200 + tr, my + 528, t, 0.75, 0.75, 0, 0x5FB1FF, 0x5FB1FF, 0x00CCFF, 0x00CCFF, fade, -1, -1);
-    else g.drawText(mx + 200 + tr, my + 528, t, 0.75, 0.75, 0, 0, 0, 0x404040, 0x404040, fade, -1, -1);
-    g.drawHalign = ha;
-}
-
-// ---- Modo Masterquest (8.2, pedido del usuario): "-Masterquest-" encima del menu principal, desbloqueado igual que Boss
+// ---- Modo Masterquest (8.2, pedido del usuario): en la pagina de modos extra, desbloqueado igual que Boss
 // Rush y Lvl1 (al terminar el juego). Es una partida nueva normal en la que cada sala, al cargarse, multiplica sus
 // enemigos normales (x1 a x3) y suma enemigos extra al azar. Las salas con jefe no se tocan. Las ranuras se anotan en
 // save/masterquest.txt ("ranura multiplicador extras todos").
@@ -330,8 +334,8 @@ const char* kMqEnemies[] = {"archer", "archer_fire", "archer_poison", "archon", 
     "reaper", "risen", "shepherd", "siren_ice", "siren_poison", "soldier", "templar", "warlock", "warlock_void", "widow",
     "zealot", "zealot_thunder"};
 const char* kMqBossExtra[] = {"itahn", "shin_azudor", "true_arm", "ruckjahl_core", "ruckjahl_chest", "ruckjahl_back", "ruckjahl_shoulder"};
-struct MqCfg { int mult = 2, extra = 2, any = 0; };
-bool gSelMq = false, gMqMenu = false, gMqPending = false, gMqActive = false;
+struct MqCfg { int mult = 2, extra = 2, any = 0, cap99 = 0; };   // cap99: se puede subir hasta el nivel 99 (el juego: 20)
+bool gMqMenu = false, gMqPending = false, gMqActive = false;
 int gMqRow = 0, gMqLoadSeen = -1;
 MqCfg gMqSet, gMqRun;
 uint32_t gMqRnd = 1;
@@ -340,17 +344,17 @@ std::map<int, MqCfg> mqSlots() {
     if (!bgio::read(gSaveDir + "/masterquest.txt", t)) return m;
     for (size_t p = 0; p < t.size();) {
         int s = 0; MqCfg c;
-        if (std::sscanf(t.c_str() + p, "%d %d %d %d", &s, &c.mult, &c.extra, &c.any) == 4 && s > 0) m[s] = c;
+        if (std::sscanf(t.c_str() + p, "%d %d %d %d %d", &s, &c.mult, &c.extra, &c.any, &c.cap99) >= 4 && s > 0) m[s] = c;
         size_t e = t.find('\n', p); if (e == std::string::npos) break; p = e + 1;
     }
     return m;
 }
 void mqWrite(const std::map<int, MqCfg>& m) {
-    std::string o = "; Ranuras en modo Masterquest: ranura multiplicador extras todos\n";
-    for (auto& [s, c] : m) o += std::to_string(s) + " " + std::to_string(c.mult) + " " + std::to_string(c.extra) + " " + std::to_string(c.any) + "\n";
+    std::string o = "; Ranuras en modo Masterquest: ranura multiplicador extras todos nivel99\n";
+    for (auto& [s, c] : m) o += std::to_string(s) + " " + std::to_string(c.mult) + " " + std::to_string(c.extra) + " " + std::to_string(c.any) + " " + std::to_string(c.cap99) + "\n";
     bgio::write(gSaveDir + "/masterquest.txt", o);
 }
-void mqClamp(MqCfg& c) { c.mult = std::max(1, std::min(3, c.mult)); c.extra = std::max(0, std::min(6, c.extra)); c.any = c.any ? 1 : 0; }
+void mqClamp(MqCfg& c) { c.mult = std::max(1, std::min(3, c.mult)); c.extra = std::max(0, std::min(6, c.extra)); c.any = c.any ? 1 : 0; c.cap99 = c.cap99 ? 1 : 0; }
 
 // Multiplica la sala recien cargada
 void mqPopulate(Game& g) {
@@ -408,7 +412,7 @@ void mqStep(Game& g) {
     static int envState = -1; static MqCfg envCfg;   // pruebas: VS_MQ="mult,extras,todos" (PC) o save/mq_auto (Vita)
     if (envState < 0) {
         envState = 0;
-        if (const char* e = std::getenv("VS_MQ")) if (std::sscanf(e, "%d,%d,%d", &envCfg.mult, &envCfg.extra, &envCfg.any) == 3) envState = 1;
+        if (const char* e = std::getenv("VS_MQ")) if (std::sscanf(e, "%d,%d,%d,%d", &envCfg.mult, &envCfg.extra, &envCfg.any, &envCfg.cap99) >= 3) envState = 1;
         std::string t;
         if (!envState && readFile(gSaveDir + "/mq_auto", t) && std::sscanf(t.c_str(), "%d %d %d", &envCfg.mult, &envCfg.extra, &envCfg.any) == 3) envState = 1;
         if (envState) { mqClamp(envCfg); logf("[masterquest] forzado para pruebas: x%d, %d extra, todos %d\n", envCfg.mult, envCfg.extra, envCfg.any); }
@@ -437,43 +441,60 @@ void mqStep(Game& g) {
         gMqRnd = (uint32_t)std::time(nullptr) | 1;
         if (gMqActive) logf("[masterquest] activo en la ranura %d: x%d, %d extra por sala, %s\n", slot, gMqRun.mult, gMqRun.extra, gMqRun.any ? "cualquier enemigo" : "de la zona");
     }
+    if (gMqActive) {   // pruebas en PC: VS_MQXP=N suma N de experiencia en cada paso
+        static double test = std::getenv("VS_MQXP") ? std::atof(std::getenv("VS_MQXP")) : 0;
+        if (test > 0) gset(g, "xp", gnum(g, "xp") + test);
+    }
     if (!gMqActive || g.pendingRoom >= 0 || gMqLoadSeen == gRoomLoads) return;
     gMqLoadSeen = gRoomLoads;
     mqPopulate(g);
 }
 
-// "-Masterquest-" va encima de la primera opcion (con "Reintentar" disponible, una fila mas arriba)
-int mqTopLevel(Game& g, Instance* c) { return ivar(g, c, "menu_level_max") == 6 ? 6 : 1; }
-int mqTopCursor(Game& g, Instance* c) { return mqTopLevel(g, c) == 6 ? 226 : 272; }
-int mqCursor(Game& g, Instance* c) { return mqTopCursor(g, c) - 46; }
-void viewDrawMq(Game& g) {
-    Instance* c = gc(g);
-    double mx = ivar(g, c, "menu_x"), my = ivar(g, c, "menu_y"), sx = ivar(g, c, "splash_x"), vert = ivar(g, c, "vert");
-    double tr = ivar(g, c, "intro_trans_5"), fade = ivar(g, c, "intro_menu_fade");
-    int cy = mqCursor(g, c);
-    auto sit = g.d.spriteByName.find("ui_start");
-    if (sit != g.d.spriteByName.end()) g.drawSpriteFrame(sit->second, 2, sx + 92 + tr, vert + cy - 42, 1, 1, 0, 0xFFFFFF, fade);
-    int ha = g.drawHalign; g.drawHalign = 1;
-    if (gSelMq) g.drawText(mx + 200 + tr, my + cy - 20, "-Masterquest-", 0.75, 0.75, 0, 0x5F5FFF, 0x5F5FFF, 0x00CCFF, 0x00CCFF, fade, -1, -1);
-    else g.drawText(mx + 200 + tr, my + cy - 20, "-Masterquest-", 0.75, 0.75, 0, 0, 0, 0x404040, 0x404040, fade, -1, -1);
-    g.drawHalign = ha;
+const char* pendingModeLabel() {
+    if (gLv1Pending) return gMods.lang == 1 ? "-Modo Lvl1-" : "-Lvl1 Mode-";
+    return gMqPending ? "-Masterquest-" : nullptr;
 }
 } // namespace
 
 bool isMenuRoomPub(const std::string& n);   // debugtour.cpp
+// ---- Masterquest con nivel maximo 99. El juego corta en el 20 dentro del Step del jugador (no sube y deja la barra llena);
+// vm.cpp guarda la experiencia antes de ese Step y aqui, despues, se deshace el corte y se sube igual que lo hace el juego.
+bool mqCap99Active() { return gMqActive && gMqRun.cap99; }
+bool mqCapBefore(Game& g, double& xp, double& lv) {
+    if (!mqCap99Active()) return false;
+    xp = gnum(g, "xp"); lv = gnum(g, "wyatt_lv");
+    return lv >= 19;
+}
+void mqCapAfter(Game& g, Instance* p, double xp, double lv) {
+    double now = gnum(g, "wyatt_lv");
+    if (now < 20 || lv >= 99) return;   // en el 99 se queda el comportamiento del juego (barra llena)
+    double need = 35 * lv * lv;
+    if (now > lv) { gset(g, "xp", xp - need); return; }   // subio el propio juego (19 -> 20): se conserva lo que sobra
+    if (xp < need) { gset(g, "xp", xp); return; }
+    gset(g, "xp", xp - need);
+    gset(g, "wyatt_lv", lv + 1);
+    gset(g, "point_stat", gnum(g, "point_stat") + 1);
+    gset(g, "point_skill", gnum(g, "point_skill") + 1);
+    gset(g, "xp_max", 35 * (lv + 1) * (lv + 1));
+    auto it = g.d.scriptByName.find("player_stat_adjust_script");
+    if (p && it != g.d.scriptByName.end()) { Ctx c; c.self = p; c.other = p; g.runScript(it->second, c, nullptr, 0); }
+    iset(g, p, "hp", gnum(g, "set_hp"));
+    iset(g, p, "mp", gnum(g, "set_mp"));
+    if (Instance* c = gc(g)) {   // el mismo anuncio de subida de nivel
+        iset(g, c, "lv_slide", 1); iset(g, c, "lv_delay", 60);
+        if (p) { iset(g, c, "lv_x", p->x); iset(g, c, "lv_y", p->y - 192); }
+    }
+    logf("[masterquest] nivel %.0f (tope 99)\n", lv + 1);
+}
+// Pantalla de Estado: a partir del 20 el juego escribe "MAX"; con el tope en 99 se muestra la experiencia
+std::string mqXpText(Game& g) {
+    if (!mqCap99Active() || gnum(g, "wyatt_lv") >= 99) return "";
+    return std::to_string((long long)gnum(g, "xp")) + "/" + std::to_string((long long)gnum(g, "xp_max"));
+}
 bool lv1Active() { return gLv1Active; }   // vm.cpp: experiencia congelada en modo Nivel 1
 // Cada paso: decide si la partida que empieza es de Nivel 1 y aplica sus reglas
 static void lv1Step(Game& g) {
     if (gSt != St::Off) { gLv1Active = false; return; }   // el Boss Rush carga sus propios estados
-    if (gLv1Inject > 0) {   // "-Modo Lvl1-" elegido: se pulsa "aceptar" sobre "-Partida nueva-" (flujo normal del juego);
-        Instance* c = gc(g); // aqui, despues de leer el mando, como el modo monkey; el menu solo acepta con menu_delay 0
-        if (!c || roomName(g) != "start_game") gLv1Inject = 0;
-        else if (ivar(g, c, "menu_delay") <= 0 || gLv1Inject < 2) {
-            gLv1Inject--;
-            bool on = gLv1Inject < 2;
-            g.in.gpBtn[0] = on; g.in.down[68] = on; g.in.pressed[68] = gLv1Inject == 1;
-        }
-    }
     const std::string& rn = roomName(g);
     if (rn == "start_game") { gLv1Active = false; gLv1Decided = false; if (!gLv1Pending) gLv1NewGame = false; return; }
     if (rn == "char_room") gLv1NewGame = true;   // seleccion de personaje: es una partida nueva (Continuar no pasa por aqui)
@@ -528,64 +549,70 @@ bool bossRushModeInput(Game& g, uint32_t b, bool menuOpen) {
     if (gBlock) { if (b == 0) gBlock = false; else { clearPad(); return gMqMenu || gSt == St::Menu || gSt == St::Dead || gSt == St::Done; } }
     if (menuOpen) return false;
     if (gSt == St::Off) {
-        if (!onTitlePage0(g) || !unlocked(g)) { gSel = false; gSelLv1 = false; gSelMq = false; gMqMenu = false; return false; }
+        if (!onTitleMenu(g) || !unlocked(g)) { gOnExtraRow = false; gMqMenu = false; return false; }
         Instance* c = gc(g);
+        int page = (int)ivar(g, c, "intro_page");
+        auto cursorSound = [&]() {
+            callFn(g, "audio_play_sound", {Value((double)(g.d.soundByName.count("sfx_cursor") ? g.d.soundByName["sfx_cursor"] : -1)), Value(1.0), Value(0.0)});
+        };
+        auto toPage = [&](int p) {   // como el juego al cambiar de pagina: el menu vuelve a entrar deslizandose
+            iset(g, c, "intro_page", p); iset(g, c, "intro_menu_fade", 0);
+            iset(g, c, "menu_level", p == 2 ? 0 : 1); iset(g, c, "cursor_y", 318); iset(g, c, "menu_delay", 10);
+        };
+        if (page == 0) { gOnExtraRow = false; gMqMenu = false; gLv1Pending = gMqPending = false; return false; }   // menu principal: sin cambios
         if (gMqMenu) {   // submenu de Masterquest
             clearPad();
-            iset(g, c, "menu_level", 0); iset(g, c, "cursor_y", mqCursor(g, c));
+            iset(g, c, "menu_level", 0); iset(g, c, "cursor_y", 410);
             uint32_t act = pr, dirs = b & 15;
             if (dirs) { if (++gRepeat > 24 && gRepeat % 4 == 0) act |= dirs; } else gRepeat = 0;
-            if (act & 1) gMqRow = (gMqRow + 4) % 5;
-            if (act & 2) gMqRow = (gMqRow + 1) % 5;
+            if (act & 1) gMqRow = (gMqRow + 5) % 6;
+            if (act & 2) gMqRow = (gMqRow + 1) % 6;
             int dir = (act & 4) ? -1 : (act & 8) ? 1 : 0;
             if (dir && gMqRow == 0) gMqSet.mult = (gMqSet.mult - 1 + 3 + dir) % 3 + 1;
             if (dir && gMqRow == 1) gMqSet.extra = (gMqSet.extra + 7 + dir) % 7;
             if (dir && gMqRow == 2) gMqSet.any = !gMqSet.any;
-            if ((pr & 16) && gMqRow == 3) {   // empezar: partida nueva normal marcada como Masterquest
-                gMqMenu = false; gSelMq = false; gMqPending = true; gLv1Pending = false;
-                iset(g, c, "menu_level", 1); iset(g, c, "cursor_y", 272); gLv1Inject = 4; gBlock = true;
+            if (dir && gMqRow == 3) gMqSet.cap99 = !gMqSet.cap99;
+            if ((pr & 16) && gMqRow == 4) {   // continuar: se elige la dificultad y la partida queda marcada como Masterquest
+                gMqMenu = false; gMqPending = true; gLv1Pending = false; toPage(1); gBlock = true;
                 logf("[masterquest] partida nueva: x%d, %d extra, %s\n", gMqSet.mult, gMqSet.extra, gMqSet.any ? "cualquier enemigo" : "de la zona");
-            } else if (((pr & 16) && gMqRow == 4) || (pr & 32)) { gMqMenu = false; gBlock = true; }
+            } else if (((pr & 16) && gMqRow == 5) || (pr & 32)) { gMqMenu = false; gBlock = true; }
             return true;
         }
-        if (gSelMq) {
+        if (page == 2) {   // pagina de modos extra
             clearPad();
-            iset(g, c, "menu_level", 0); iset(g, c, "cursor_y", mqCursor(g, c));
-            if (pr & 1) { gSelMq = false; gSelLv1 = true; iset(g, c, "cursor_y", 548); gBlock = true; }
-            else if (pr & 2) { gSelMq = false; iset(g, c, "menu_level", mqTopLevel(g, c)); iset(g, c, "cursor_y", mqTopCursor(g, c)); gBlock = true; }
-            else if (pr & 16) { gMqMenu = true; gMqRow = 0; gBlock = true; }
-            return true;
-        }
-        if (!gSel && !gSelLv1 && (pr & 1) && ivar(g, c, "menu_level") == mqTopLevel(g, c) && ivar(g, c, "menu_delay") == 0) {
-            gSelMq = true; iset(g, c, "menu_level", 0); iset(g, c, "cursor_y", mqCursor(g, c)); clearPad(); gBlock = true;
-            return true;
-        }
-        if (gSelLv1) {
-            clearPad();
-            iset(g, c, "menu_level", 0); iset(g, c, "cursor_y", 548);
-            if (pr & 1) { gSelLv1 = false; gSel = true; iset(g, c, "cursor_y", 502); gBlock = true; }
-            else if (pr & 2) { gSelLv1 = false; gSelMq = true; iset(g, c, "cursor_y", mqCursor(g, c)); gBlock = true; }   // vuelta arriba: "-Masterquest-"
-            else if (pr & 16) {
-                gSelLv1 = false; gLv1Pending = true; gLv1NewGame = false; gMqPending = false;
-                iset(g, c, "menu_level", 1); iset(g, c, "cursor_y", 272); gLv1Inject = 4; gBlock = true;
-                logf("[nivel1] partida nueva en modo Nivel 1\n");
+            iset(g, c, "menu_level", 0); iset(g, c, "cursor_x", 320); iset(g, c, "cursor_y", 318 + 46 * gExtraRow);
+            if (pr & (1 | 2)) { gExtraRow = (gExtraRow + ((pr & 1) ? 3 : 1)) % 4; cursorSound(); }
+            else if (pr & 32) { toPage(1); gBlock = true; }
+            else if ((pr & 16) && ivar(g, c, "menu_delay") <= 0) {
+                gBlock = true;
+                if (gExtraRow == 0) { gSt = St::Menu; gMenuRow = 0; if (!charAvailable(g, gChar)) gChar = 1; }
+                else if (gExtraRow == 1) { gLv1Pending = true; gLv1NewGame = false; gMqPending = false; toPage(1); logf("[nivel1] partida nueva en modo Nivel 1\n"); }
+                else if (gExtraRow == 2) { gMqMenu = true; gMqRow = 0; }
+                else toPage(1);
             }
-            return true;
+            return false;   // sin pausa: la pagina tiene que entrar deslizandose y descontar menu_delay
         }
-        if (!gSel) {
-            if ((pr & 2) && ivar(g, c, "menu_level") == 5 && ivar(g, c, "menu_delay") == 0) {
-                gSel = true; iset(g, c, "menu_level", 0); iset(g, c, "cursor_y", 502); clearPad(); gBlock = true;
-                callFn(g, "audio_play_sound", {Value((double)(g.d.soundByName.count("sfx_cursor") ? g.d.soundByName["sfx_cursor"] : -1)), Value(1.0), Value(0.0)});
-                return true;
-            }
+        if (page != 1) return false;
+        int level = (int)ivar(g, c, "menu_level");
+        if (gLv1Pending || gMqPending) {   // modo elegido: solo las cuatro dificultades (Goibniu y Arena son otros modos)
+            if ((pr & 1) && level == 1) { clearPad(); iset(g, c, "menu_level", 4); cursorSound(); gBlock = true; return true; }
+            if ((pr & 2) && level >= 4) { clearPad(); iset(g, c, "menu_level", 1); cursorSound(); gBlock = true; return true; }
             return false;
         }
-        clearPad();
-        iset(g, c, "menu_level", 0); iset(g, c, "cursor_y", 502);
-        if (pr & 1) { gSel = false; iset(g, c, "menu_level", 5); iset(g, c, "cursor_y", 448); gBlock = true; }
-        else if (pr & 2) { gSel = false; gSelLv1 = true; iset(g, c, "cursor_y", 548); gBlock = true; }   // abajo: "-Modo Lvl1-"
-        else if (pr & 16) { gSt = St::Menu; gMenuRow = 0; gBlock = true; if (!charAvailable(g, gChar)) gChar = 1; }
-        return true;
+        if (gOnExtraRow) {
+            clearPad();
+            iset(g, c, "menu_level", 0); iset(g, c, "cursor_y", 226);
+            if (pr & 1) { gOnExtraRow = false; iset(g, c, "menu_level", ivar(g, c, "menu_level_max")); cursorSound(); gBlock = true; }
+            else if (pr & 2) { gOnExtraRow = false; iset(g, c, "menu_level", 1); cursorSound(); gBlock = true; }
+            else if (pr & 16) { gOnExtraRow = false; gExtraRow = 0; toPage(2); gBlock = true; }
+            else if (pr & 32) { gOnExtraRow = false; toPage(0); gBlock = true; }
+            return true;
+        }
+        if ((pr & 1) && level == 1 && ivar(g, c, "menu_delay") <= 0) {
+            gOnExtraRow = true; iset(g, c, "menu_level", 0); iset(g, c, "cursor_y", 226); cursorSound(); clearPad(); gBlock = true;
+            return true;
+        }
+        return false;
     }
     if (gSt == St::Menu) {
         clearPad();
@@ -597,7 +624,7 @@ bool bossRushModeInput(Game& g, uint32_t b, bool menuOpen) {
         if (dir && gMenuRow == 0) { int c = gChar; do { c = (c + 3 + dir) % 4 + 1; } while (!charAvailable(g, c)); gChar = c; }
         if (dir && gMenuRow == 1) gModeRandom = !gModeRandom;
         if (pr & 16) {
-            if (gMenuRow == 2) { startRun(g); gBlock = true; return false; }
+            if (gMenuRow == 2) { if (Instance* c = gc(g)) { iset(g, c, "intro_page", 0); iset(g, c, "menu_level", 1); } startRun(g); gBlock = true; return false; }
             if (gMenuRow == 3) { gSt = St::Off; gBlock = true; }
         }
         if (pr & 32) { gSt = St::Off; gBlock = true; }
@@ -704,21 +731,22 @@ bool bossRushModeOverlay(Game& g) {
     if (gSt == St::Off && gMqMenu) {
         overlayBegin(g);
         int W, H; overlaySize(W, H);
-        float x0 = W * 0.5f - 320, y0 = H * 0.5f - 190, x1 = W * 0.5f + 320, y1 = H * 0.5f + 190;
+        float x0 = W * 0.5f - 320, y0 = H * 0.5f - 190, x1 = W * 0.5f + 320, y1 = H * 0.5f + 210;
         overlayRect(0, 0, (float)W, (float)H, 0, 0.5f);
         overlayRect(x0, y0, x1, y1, 0x201010, 0.94f);
         overlayRect(x0, y0, x1, y0 + 3, 0x00CCFF, 1);
         overlayText(g, x0 + 20, y0 + 12, "MASTERQUEST", 0.6, 0x00CCFF, 1);
-        std::string rows[5] = {"Multiplicador de enemigos: < x" + std::to_string(gMqSet.mult) + " >",
+        std::string rows[6] = {"Multiplicador de enemigos: < x" + std::to_string(gMqSet.mult) + " >",
                                "Enemigos extra al azar por sala: < " + std::to_string(gMqSet.extra) + " >",
                                std::string("Tipos de los extra: < ") + (gMqSet.any ? "Cualquiera" : "De la zona") + " >",
-                               "Empezar partida nueva", "Volver"};
-        for (int k = 0; k < 5; k++) {
+                               std::string("Nivel máximo: < ") + (gMqSet.cap99 ? "99" : "20 (como el juego)") + " >",
+                               "Elegir dificultad y empezar", "Volver"};
+        for (int k = 0; k < 6; k++) {
             float y = y0 + 64 + k * 38;
             if (k == gMqRow) overlayRect(x0 + 10, y - 4, x1 - 10, y + 28, 0x604020, 0.95f);
             overlayText(g, x0 + 24, y, rows[k], 0.45, k == gMqRow ? 0x00E0FF : 0xFFFFFF, 1);
         }
-        overlayText(g, x0 + 20, y0 + 268, "Las salas con jefe no cambian. Con muchos enemigos bajan los fps.", 0.36, 0xD0D0D0, 1);
+        overlayText(g, x0 + 20, y0 + 300, "Las salas con jefe no cambian. Con muchos enemigos bajan los fps.", 0.36, 0xD0D0D0, 1);
         overlayText(g, x0 + 20, y1 - 32, "\x11 elegir - Izq/Der cambiar - \x12 volver.", 0.35, 0xB0B0B0, 1);
         return true;
     }
