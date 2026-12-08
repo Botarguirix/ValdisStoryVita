@@ -105,6 +105,8 @@ cmake -S runner -B build/vita_noaot -G Ninja -DCMAKE_TOOLCHAIN_FILE=$VITASDK/sha
 cmake --build build/vita_noaot
 ```
 
+**Windows, con doble clic:** `CONVERTIR.bat` genera tu versión rápida y la carpeta para la Vita en `work/para_la_vita/` (necesita MSYS2 y VitaSDK). Solo para uso personal.
+
 **Versión rápida (AOT) desde tu copia, con un solo comando:** `tools/build_aot_vpk.sh "<carpeta del juego en Steam>"` → `build/vsvita_aot_personal.vpk`. Guía paso a paso para Windows (MSYS2) y Linux en [docs/AOT_USUARIOS.md](docs/AOT_USUARIOS.md).
 
 Por dentro: `build/pc/vsconv` genera `game.vsd` desde tu `data.win`, `build/pc/vsaot` lo traduce a C++ en `build/aot_gen/`, y la build de Vita normal (`-DVS_AOT=ON`) lo incluye. Detalles en [runner/README.md](runner/README.md).
@@ -159,7 +161,7 @@ Steam App ID **252030**, build **722041** (current). `data.win`: 259,836,864 byt
 
 ### Two builds
 
-The VPK on [Releases](../../releases) is the **interpreter** build (engine only, shareable, slower in heavy rooms). The fast **AOT** build translates the game's code to C++ and must be **built by yourself** from your own copy; it cannot be shared. One command does it: `tools/build_aot_vpk.sh "<Steam game folder>"` (needs VitaSDK, CMake, Ninja and a host C++ compiler; step-by-step guide in Spanish: [docs/AOT_USUARIOS.md](docs/AOT_USUARIOS.md)).
+The VPK on [Releases](../../releases) is the **interpreter** build (engine only, shareable, slower in heavy rooms). The fast **AOT** build translates the game's code to C++ and must be **built by yourself** from your own copy; it cannot be shared. On Windows (with MSYS2 and VitaSDK installed) just double-click `CONVERTIR.bat`: everything ends up in `work/para_la_vita/` (messages are in Spanish). One command does it: `tools/build_aot_vpk.sh "<Steam game folder>"` (needs VitaSDK, CMake, Ninja and a host C++ compiler; step-by-step guide in Spanish: [docs/AOT_USUARIOS.md](docs/AOT_USUARIOS.md)).
 
 ### Installation
 

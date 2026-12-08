@@ -4,6 +4,12 @@ El VPK de [Releases](../../../releases) es la versión de **intérprete**: no ll
 
 > ⚠️ El VPK que generes es **solo para ti**. No lo compartas ni lo subas a internet.
 
+## Forma rápida (Windows): el convertidor
+
+Con [MSYS2](https://www.msys2.org) y [VitaSDK](https://vitasdk.org) instalados, haz **doble clic en `CONVERTIR.bat`**. Revisa las herramientas (pregunta antes de instalar paquetes), busca tu copia de Steam, comprueba que sea la build 722041, compila tu VPK y deja todo en `work/para_la_vita/`: el VPK, los archivos del juego para copiar a `ux0:` y un `LEEME.txt`. No descarga el juego ni envía nada. El registro queda en `work/convertir.log`.
+
+Lo de abajo es la forma manual, que también sirve en Linux o WSL.
+
 ## Qué necesitas
 
 - Tu copia de **Valdis Story: Abyssal City** de Steam (build 722041; el script comprueba la huella de `data.win`).

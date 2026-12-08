@@ -51,3 +51,6 @@ tools/local.env
 .codex/
 .vs/
 .vscode/
+
+# Salida del convertidor (deriva del juego)
+/work/
