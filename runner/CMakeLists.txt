@@ -94,6 +94,15 @@ if(VITA)
                  ${SCE_ART_SRC}/icon0.png ${SCE_ART_SRC}/pic0.png ${SCE_ART_SRC}/livearea/contents/bg.png
                  ${SCE_ART_SRC}/livearea/contents/startup.png)
     message(STATUS "LiveArea: ${SCE_ART} (${VS_VERSION_STR} ${VS_BUILD_KIND})")
+    # Letras libres (SIL OFL 1.1) con su licencia: app0:fuentes (MODS -> Fuente)
+    set(FUENTES_VPK "")
+    file(GLOB FUENTES_TTF ${CMAKE_SOURCE_DIR}/vita/fuentes/*.ttf)
+    foreach(f ${FUENTES_TTF})
+        get_filename_component(n ${f} NAME)
+        list(APPEND FUENTES_VPK FILE ${f} "fuentes/${n}")
+    endforeach()
+    # Un solo archivo con las 15 licencias: vita-pack-vpk se cae con demasiados archivos
+    list(APPEND FUENTES_VPK FILE ${CMAKE_SOURCE_DIR}/vita/fuentes/LICENCIAS_OFL.txt fuentes/LICENCIAS_OFL.txt)
     vita_create_vpk(vsvita.vpk ${VITA_TITLEID} eboot.bin
         VERSION ${VITA_VERSION}
         NAME ${VITA_APP_NAME}
@@ -103,7 +112,8 @@ if(VITA)
         FILE ${SCE_ART}/livearea/contents/startup.png sce_sys/livearea/contents/startup.png
         FILE ${CMAKE_SOURCE_DIR}/vita/sce_sys/livearea/contents/template.xml sce_sys/livearea/contents/template.xml
         FILE ${CMAKE_SOURCE_DIR}/../lang/es.txt lang/es.txt
-        FILE ${CMAKE_SOURCE_DIR}/../lang/es_draw.txt lang/es_draw.txt)
+        FILE ${CMAKE_SOURCE_DIR}/../lang/es_draw.txt lang/es_draw.txt
+        ${FUENTES_VPK})
 elseif(NOT VS_TOOLS_ONLY)
     find_package(SDL2 REQUIRED)
     find_package(OpenGL REQUIRED)

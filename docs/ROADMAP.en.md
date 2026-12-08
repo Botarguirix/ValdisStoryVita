@@ -19,6 +19,7 @@ This is the English version. The [Spanish roadmap](ROADMAP.md) keeps the detaile
 | F.9 | Masterquest submenu: tested by the user; English text added in 1.0.1 | ✅ submenu (7 Dec) · 🖥️ English |
 | F.11 | Test the public 1.0 VPK on the Vita and attach it to the release | ⬜ |
 | F.12 | Remove the cheats menu at the final review (requested by the user, 7 Dec) | ⬜ |
+| F.13 | 15 free fonts (SIL OFL 1.1) bundled in the VPK, under MODS → Font; more `.ttf` files can be added in `ux0:data/valdis/fuentes/` | ✅ (8 Dec, seen by the user on the 1.0.1 AOT build) |
 
 ## Future: Dark Souls mode (requested by the user, 30 Nov)
 

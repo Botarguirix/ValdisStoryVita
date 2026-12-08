@@ -92,6 +92,8 @@ Son los controles por defecto del juego con mando; se pueden reasignar en el men
 
 La imagen se genera con `python -I tools/make_controls.py`.
 
+**Fuentes:** en MODS → Fuente están la original, cuatro del sistema y 15 letras libres incluidas en el VPK (SIL Open Font License 1.1; avisos y texto en [LICENCIAS_OFL.txt](runner/vita/fuentes/LICENCIAS_OFL.txt)). Puedes añadir más `.ttf` en `ux0:data/valdis/fuentes/`.
+
 ### Compilar
 
 Requisitos: CMake 3.16+, [VitaSDK](https://vitasdk.org), y para PC MSYS2 (SDL2, zlib, libvorbis).

@@ -368,6 +368,8 @@ void overlaySize(int& w, int& h);
 void overlayRect(float x1, float y1, float x2, float y2, uint32_t bgr, float alpha);
 void overlayText(Game& g, double x, double y, const std::string& s, double scale, uint32_t bgr, double alpha);
 
+int letraTotal(); std::string letraNombre(int i);   // fn_draw.cpp: fuentes del sistema y .ttf del usuario
+
 ModsCfg gMods;
 int rearTouchZone(int x, int y) {
     if (gMods.touch == 0 || x < 0 || x >= 1920 || y < 0 || y >= 1088) return 0;
@@ -392,7 +394,6 @@ enum { C_GOD, C_MANA, C_LEVEL, C_POINTS, C_UNLOCK, C_WARP, C_PERF, C_LOGROS, C_C
 int gLogroResetArm = 0;   // C_LOGROS: el primer X pide confirmacion, el segundo borra
 enum { M_LANG, M_FONT, M_TSIZE, M_ICONS, M_TOUCH, M_HUD, M_LOGROS, M_CLOSE, M_COUNT };
 bool gLogroList = false; int gLogroTop = 0;   // lista de logros (MODS -> Logros)
-const char* kFontNames[] = {"Original", "Sistema negrita", "Sistema normal", "Sistema estrecha", "Sistema con remates"};
 const int kTsizeSteps[] = {100, 90, 80, 70};
 
 const int kHudSteps[] = {100, 85, 70, 60, 50};
@@ -405,7 +406,7 @@ void modsLoad() {
     while (std::fscanf(f, " %63[^=]=%d", k, &v) == 2) {
         std::string s = k;
         if (s == "lang") gMods.lang = std::max(0, std::min(1, v));
-        else if (s == "font") gMods.font = std::max(0, std::min(4, v));
+        else if (s == "font") gMods.font = std::max(0, std::min(99, v));
         else if (s == "tsize") gMods.tsize = std::max(70, std::min(100, v));
         else if (s == "icons") gMods.icons = std::max(0, std::min(1, v));
         else if (s == "touch") gMods.touch = std::max(0, std::min(2, v));
@@ -490,7 +491,7 @@ void joyIconsApply(Game& g) {
 std::string modLabel(int k) {
     switch (k) {
         case M_LANG: return std::string("Idioma / Language: < ") + (gMods.lang ? "Español" : "English") + " >";
-        case M_FONT: return std::string("Fuente / Font: < ") + kFontNames[gMods.font] + " >";
+        case M_FONT: return "Fuente / Font: < " + letraNombre(gMods.font) + " >";
         case M_TSIZE: return std::string("Tamaño del texto / Text size: < ") + std::to_string(gMods.tsize) + " % >";
         case M_ICONS: return std::string("Botones / Buttons: < ") + (gMods.icons ? "PS Vita" : "Original (Xbox)") + " >";
         case M_TOUCH: {
@@ -506,7 +507,7 @@ void modActivate(Game& g, int k, int dir) {
     int d = dir == 0 ? 1 : dir;
     switch (k) {
         case M_LANG: gMods.lang ^= 1; say(gMods.lang ? "Español: se aplica al volver al menú principal (Salir) o al abrir el juego" : "English: applies when you return to the main menu (Quit) or restart"); break;
-        case M_FONT: gMods.font = (gMods.font + d + 5) % 5; break;
+        case M_FONT: { int n = letraTotal(); gMods.font = ((gMods.font < n ? gMods.font : 0) + d + n) % n; break; }
         case M_TSIZE: { int i = 0; while (i < 3 && kTsizeSteps[i] != gMods.tsize) i++; i = (i + d + 4) % 4; gMods.tsize = kTsizeSteps[i]; break; }
         case M_ICONS: gMods.icons ^= 1; break;
         case M_TOUCH: gMods.touch = (gMods.touch + d + 3) % 3; break;

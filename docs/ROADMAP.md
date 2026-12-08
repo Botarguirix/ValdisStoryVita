@@ -17,6 +17,7 @@ Leyenda: ✅ verificado EN LA VITA · 🖥️ solo probado en PC · ⬜ pendient
 | F.9 | Submenú de Masterquest: probado por el usuario; texto en inglés añadido en la 1.0.1 | ✅ submenú (7-12) · 🖥️ inglés |
 | F.11 | Probar en la Vita el VPK público 1.0 y adjuntarlo al release | ⬜ |
 | F.12 | Quitar el menú de TRUCOS en la última revisión, antes del cierre (pedido del usuario, 7-12) | ⬜ |
+| F.13 | 15 fuentes libres (SIL OFL 1.1) incluidas en el VPK, en MODS → Fuente; se pueden añadir más `.ttf` en `ux0:data/valdis/fuentes/` | ✅ (8-12, visto por el usuario en la AOT 1.0.1) |
 
 ## Futuro: modo Dark Souls (pedido del usuario, 30-11)
 

@@ -7,6 +7,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <dirent.h>
+#include <map>
+#include "../third_party/stb_truetype.h"
 
 namespace vs {
 extern void (*gOverlayHook)(Game&);   // capa del runner (menu de trucos), definida abajo
@@ -80,6 +83,56 @@ bool (*gFontOpen)(float px, float& ascent, float& lineH) = nullptr;
 bool (*gFontGlyph)(uint32_t cp, std::vector<uint8_t>& alpha, int& w, int& h, int& xoff, int& yoff, float& adv) = nullptr;
 struct AltGlyph { float u0, v0, u1, v1, xoff, yoff, w, h, adv; };
 static struct { bool tried = false, ok = false; int tex = -1; float px = 48, ascent = 0, lineH = 0; std::unordered_map<uint32_t, AltGlyph> g; } gAlt;
+// Letras propias: cada .ttf de la carpeta "fuentes" (junto a "lang") es un estilo mas, del 5 en adelante y por orden de nombre.
+extern std::vector<std::string> gLangDirs;
+static const int kLetrasSistema = 5;
+static const std::vector<std::string>& letrasTtf() {
+    static std::vector<std::string> v; static bool leido = false;
+    if (leido) return v;
+    leido = true;
+    std::map<std::string, std::string> m;   // nombre -> ruta; la primera carpeta manda
+    for (auto& d : gLangDirs) {
+        std::string dir = d.substr(0, d.size() - 4) + "fuentes";   // ".../lang" -> ".../fuentes"
+        if (DIR* h = opendir(dir.c_str())) {
+            while (dirent* e = readdir(h)) { std::string n = e->d_name; if (n.size() > 4 && (n.substr(n.size() - 4) == ".ttf" || n.substr(n.size() - 4) == ".TTF")) { std::string k = n; std::replace(k.begin(), k.end(), '_', ' '); m.insert({k, dir + "/" + n}); } }
+            closedir(h);
+        }
+    }
+    for (auto& kv : m) v.push_back(kv.second);
+    logf("[fuente] %d letras propias en la carpeta fuentes\n", (int)v.size());
+    return v;
+}
+int letraTotal() { return kLetrasSistema + (int)letrasTtf().size(); }
+std::string letraNombre(int i) {
+    static const char* k[] = {"Original", "Sistema negrita", "Sistema normal", "Sistema estrecha", "Sistema con remates"};
+    if (i < 0 || i >= letraTotal()) i = 0;
+    if (i < kLetrasSistema) return k[i];
+    std::string s = letrasTtf()[i - kLetrasSistema]; s = s.substr(s.rfind('/') + 1); std::replace(s.begin(), s.end(), '_', ' ');   // en el VPK van sin espacios: vita-pack-vpk no los admite
+    return s.substr(0, s.size() - 4);
+}
+static std::vector<unsigned char> gTtfDatos; static stbtt_fontinfo gTtfInfo; static float gTtfEsc = 1;
+static bool ttfOpen(const std::string& ruta, float px, float& ascent, float& lineH) {
+    FILE* f = std::fopen(ruta.c_str(), "rb"); if (!f) return false;
+    std::fseek(f, 0, SEEK_END); long n = std::ftell(f); std::fseek(f, 0, SEEK_SET);
+    if (n < 12 || n > 2 * 1024 * 1024) { std::fclose(f); return false; }
+    gTtfDatos.resize(n); size_t rd = std::fread(gTtfDatos.data(), 1, n, f); std::fclose(f);
+    int of = (long)rd == n ? stbtt_GetFontOffsetForIndex(gTtfDatos.data(), 0) : -1;
+    if (of < 0 || !stbtt_InitFont(&gTtfInfo, gTtfDatos.data(), of)) return false;
+    gTtfEsc = stbtt_ScaleForPixelHeight(&gTtfInfo, px);
+    int x0, y0 = 0, x1, y1 = 0, aw = 0, lsb; stbtt_GetCodepointBox(&gTtfInfo, 'H', &x0, &y0, &x1, &y1); stbtt_GetCodepointHMetrics(&gTtfInfo, 'n', &aw, &lsb);
+    // mismo alto de mayusculas que las del sistema, sin que las letras anchas pasen del ancho de la original
+    ascent = y1 * gTtfEsc; lineH = std::max(y1 * gTtfEsc / 0.64f, aw * gTtfEsc / 0.57f);
+    return lineH > 0;
+}
+static bool ttfGlyph(uint32_t cp, std::vector<uint8_t>& alpha, int& w, int& h, int& xoff, int& yoff, float& adv) {
+    int gi = stbtt_FindGlyphIndex(&gTtfInfo, (int)cp); if (gi == 0 && cp != 32) return false;
+    int aw, lsb; stbtt_GetGlyphHMetrics(&gTtfInfo, gi, &aw, &lsb); adv = aw * gTtfEsc;
+    int x0, y0, x1, y1; stbtt_GetGlyphBitmapBox(&gTtfInfo, gi, gTtfEsc, gTtfEsc, &x0, &y0, &x1, &y1);
+    w = std::max(0, x1 - x0); h = std::max(0, y1 - y0); xoff = x0; yoff = y0;
+    alpha.assign((size_t)w * h, 0);
+    if (w > 0 && h > 0) stbtt_MakeGlyphBitmap(&gTtfInfo, alpha.data(), w, h, w, gTtfEsc, gTtfEsc, gi);
+    return true;
+}
 static double fontNowMs() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 // Cache del atlas (1.3: rasterizarlo con scePvf cuesta ~640 ms en el primer frame). La plataforma pone la ruta; se
 // genera en la propia consola a partir de su fuente del sistema, igual que el resto de vsdata.
@@ -89,6 +142,7 @@ std::string gFontCachePath;
 int gAltStyle = 1;
 static int gAltBuiltStyle = 0;
 static std::string altCachePath() {
+    if (gAltStyle >= kLetrasSistema) return "";   // las propias no se guardan: la carpeta puede cambiar
     if (gFontCachePath.empty() || gAltStyle == 1) return gFontCachePath;
     std::string p = gFontCachePath; size_t dot = p.rfind('.');
     return (dot == std::string::npos ? p : p.substr(0, dot)) + "_" + std::to_string(gAltStyle) + (dot == std::string::npos ? "" : p.substr(dot));
@@ -135,7 +189,9 @@ static bool altBuild() {
     gAlt.tried = true;
     double tA = fontNowMs();
     if (altFromCache(tA)) return true;
-    if (!gFontOpen || !gFontGlyph || !gFontOpen(gAlt.px, gAlt.ascent, gAlt.lineH) || !std::isfinite(gAlt.lineH) || gAlt.lineH <= 0) { logf("[fuente] sin fuente del sistema\n"); return false; }
+    bool ttf = gAltStyle >= kLetrasSistema;
+    auto abre = [&](float px, float& a, float& l) { return ttf ? ttfOpen(letrasTtf()[gAltStyle - kLetrasSistema], px, a, l) : gFontOpen && gFontGlyph && gFontOpen(px, a, l); };
+    if (!abre(gAlt.px, gAlt.ascent, gAlt.lineH) || !std::isfinite(gAlt.lineH) || gAlt.lineH <= 0) { logf("[fuente] sin fuente del sistema\n"); return false; }
     std::vector<uint32_t> set;
     for (uint32_t c = 32; c < 127; c++) set.push_back(c);
     for (uint32_t c = 160; c < 256; c++) set.push_back(c);
@@ -145,7 +201,7 @@ static bool altBuild() {
     std::vector<Raw> raws;
     for (uint32_t c : set) {
         Raw r; r.cp = c;
-        if (!gFontGlyph(c, r.a, r.w, r.h, r.xo, r.yo, r.adv)) continue;
+        if (!(ttf ? ttfGlyph : gFontGlyph)(c, r.a, r.w, r.h, r.xo, r.yo, r.adv)) continue;
         if (r.w + 4 > W) continue;
         if (x + r.w + 2 > W) { x = 2; y += rowH + 2; rowH = 0; }
         r.ax = x; r.ay = y; x += r.w + 2; rowH = std::max(rowH, r.h);
@@ -169,7 +225,7 @@ static bool altBuild() {
     return gAlt.ok;
 }
 static bool altOn() {
-    if (gMods.font < 1) return false;
+    if (gMods.font < 1 || gMods.font >= letraTotal()) return false;
     if (gMods.font != gAltBuiltStyle) {   // cambio de estilo en MODS: atlas nuevo
         if (gAlt.tex != -1) gfx::freeDynamic(gAlt.tex);
         gAlt.tex = -1; gAlt.ok = false; gAlt.tried = false; gAlt.g.clear();

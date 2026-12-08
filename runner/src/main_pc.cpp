@@ -20,7 +20,7 @@ namespace vs { extern int gWinW, gWinH; extern std::vector<std::string> gLangDir
 
 // Fuente alternativa del menu de MODS en PC (solo para probar): una TTF de Windows con stb_truetype. En la Vita se usa
 // la fuente del sistema de la consola (main_vita.cpp); ningun archivo de fuente va en el VPK ni en el repositorio.
-#define STB_TRUETYPE_IMPLEMENTATION
+// la implementacion de stb_truetype esta en stbimpl.cpp
 #include "../third_party/stb_truetype.h"
 namespace vs {
 extern bool (*gFontOpen)(float px, float& ascent, float& lineH);
