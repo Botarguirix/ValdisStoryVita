@@ -466,7 +466,7 @@ int main(int, char**) {
         // pantalla. Nunca dos seguidos. Asi el juego sigue a 60 pasos por segundo en vez de ir a camara lenta.
         bool discard = gDrawSkip && discardNext;
         gfx::setDiscard(discard);
-        uint32_t cb = 0;   // menus: SELECT abre MODS, SELECT + L + R abre TRUCOS
+        uint32_t cb = 0;   // menu: SELECT abre MODS
         if (b & SCE_CTRL_UP) cb |= 1; if (b & SCE_CTRL_DOWN) cb |= 2; if (b & SCE_CTRL_LEFT) cb |= 4; if (b & SCE_CTRL_RIGHT) cb |= 8;
         if (b & SCE_CTRL_CROSS) cb |= 16; if (b & SCE_CTRL_CIRCLE) cb |= 32; if (b & SCE_CTRL_SELECT) cb |= 64;
         if (b & SCE_CTRL_LTRIGGER) cb |= 128; if (b & SCE_CTRL_RTRIGGER) cb |= 256;

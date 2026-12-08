@@ -9,7 +9,7 @@ void debugTourInit(Game& g, const std::string& saveDir);
 void debugTourBeforeStep(Game& g);
 void debugTourAfterFrame(Game& g, double stepMs, double drawMs, double frameMs);   // frameMs = tiempo real entre frames
 
-// Menus del runner. SELECT (soltar sin tocar L/R) abre MODS; SELECT + L + R abre TRUCOS (F3 / F2 en PC).
+// Menus del runner. SELECT (soltar sin tocar L/R) abre MODS (F3 en PC).
 // Botones: bit 0 arriba, 1 abajo, 2 izquierda, 3 derecha, 4 aceptar (X), 5 volver (O), 6 SELECT, 7 L, 8 R. Devuelve
 // true si el juego debe quedarse en pausa este frame; si un menu esta abierto (o se acaba de cerrar y siguen botones
 // pulsados) borra la entrada del mando para el juego.

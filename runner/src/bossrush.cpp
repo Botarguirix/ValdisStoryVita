@@ -39,6 +39,11 @@ void overlayRect(float x1, float y1, float x2, float y2, uint32_t bgr, float alp
 void overlayText(Game& g, double x, double y, const std::string& s, double scale, uint32_t bgr, double alpha);
 
 extern void (*gLogroToast)(const std::string&);   // debugtour.cpp: aviso en pantalla
+#ifdef VS_TRUCOS
+static const bool kTrucos = true;
+#else
+static const bool kTrucos = false;
+#endif
 namespace {
 struct BossDef { int n; const char* name; const char* room; const char* obj; const char* pre; char ent = 'O'; };
 // ent (solo sin instantanea): 'O' junto al jefe o arriba al centro; 'L' / 'R' puerta izquierda / derecha de la sala;
@@ -417,7 +422,7 @@ void mqStep(Game& g) {
         envState = 0;
         if (const char* e = std::getenv("VS_MQ")) if (std::sscanf(e, "%d,%d,%d,%d", &envCfg.mult, &envCfg.extra, &envCfg.any, &envCfg.cap99) >= 3) envState = 1;
         std::string t;
-        if (!envState && readFile(gSaveDir + "/mq_auto", t) && std::sscanf(t.c_str(), "%d %d %d", &envCfg.mult, &envCfg.extra, &envCfg.any) == 3) envState = 1;
+        if (!envState && kTrucos && readFile(gSaveDir + "/mq_auto", t) && std::sscanf(t.c_str(), "%d %d %d", &envCfg.mult, &envCfg.extra, &envCfg.any) == 3) envState = 1;
         if (envState) { mqClamp(envCfg); logf("[masterquest] forzado para pruebas: x%d, %d extra, todos %d\n", envCfg.mult, envCfg.extra, envCfg.any); }
     }
     if (gSt != St::Off) { gMqActive = false; return; }

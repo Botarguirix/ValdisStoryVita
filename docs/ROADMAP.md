@@ -2,7 +2,7 @@
 
 **Español** · [English](ROADMAP.en.md)
 
-Actualizado: 2026-12-08. Versión: **1.1.0**.
+Actualizado: 2026-12-08. Versión: **1.2.0**.
 
 Leyenda: ✅ verificado EN LA VITA · 🖥️ solo probado en PC · ⬜ pendiente · 🔶 mejorado, pero queda algo
 
@@ -16,7 +16,7 @@ Leyenda: ✅ verificado EN LA VITA · 🖥️ solo probado en PC · ⬜ pendient
 | F.4 / F.5 / F.7 | Lvl1 (armaduras y Master Scroll), fps de Masterquest con x2 y x3 en más salas y recompensas de jefes con el HUD reducido | 🔶 el usuario no reportó fallos; sin medir uno por uno. x3 + 6 extra en outer_slum_2: 40–57 fps |
 | F.9 | Submenú de Masterquest: probado por el usuario; texto en inglés añadido en la 1.0.1 | ✅ submenú (7-12) · 🖥️ inglés |
 | F.11 | Probar en la Vita el VPK público 1.0 y adjuntarlo al release | ⬜ |
-| F.12 | Quitar el menú de TRUCOS en la última revisión, antes del cierre (pedido del usuario, 7-12) | ⬜ |
+| F.12 | Menú de TRUCOS y su combinación retirados en la 1.2.0; «Rendimiento» pasa a MODS | 🖥️ (8-12) |
 | F.13 | 15 fuentes libres (SIL OFL 1.1) incluidas en el VPK, en MODS → Fuente; se pueden añadir más `.ttf` en `ux0:data/valdis/fuentes/` | ✅ (8-12, visto por el usuario en la AOT 1.0.1) |
 
 ## Futuro: modo Dark Souls (pedido del usuario, 30-11)

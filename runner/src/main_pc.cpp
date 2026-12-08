@@ -260,13 +260,13 @@ int main(int argc, char** argv) {
                 for (size_t o = 0; o < game.d.objects.size(); o++) if (game.d.objects[o].name == "player_wyatt")
                     for (auto* in : game.instancesOf((int)o)) { in->x = sp.x; in->y = sp.y; vs::geomTouchObj(in->obj); vs::gGeomEpoch++; }
             for (auto& [fr, k] : keyEvents) if (fr == game.frame) { if (k > 0) game.in.phys[k] = true; else game.in.phys[-k] = false; }
-            {   // menus TRUCOS/MODS (o VS_CHEATSEQ="iter:bits,..." para pruebas con capturas; mismos bits que en la Vita)
+            {   // menu MODS (o VS_CHEATSEQ="iter:bits,..." para pruebas con capturas; mismos bits que en la Vita)
                 static long cheatIter = 0; static std::vector<std::pair<long, uint32_t>> seq; static bool seqRead = false;
                 if (!seqRead) { seqRead = true; if (const char* e = std::getenv("VS_CHEATSEQ")) { long it; unsigned bt; int n;
                     while (std::sscanf(e, "%ld:%u%n", &it, &bt, &n) == 2) { seq.push_back({it, bt}); e += n; if (*e == ',') e++; else break; } } }
                 const Uint8* ks = SDL_GetKeyboardState(nullptr);
-                // F2 = TRUCOS (SELECT + L + R en la Vita), F3 = MODS (SELECT)
-                uint32_t cb = (ks[SDL_SCANCODE_F2] ? 64u | 128u | 256u : 0u) | (ks[SDL_SCANCODE_F3] ? 64u : 0u);
+                // F3 = MODS (SELECT)
+                uint32_t cb = (ks[SDL_SCANCODE_F3] ? 64u : 0u);
                 // flechas, Enter y Escape: menus del runner (Boss Rush en el menu principal); el juego no las ve si un menu las usa
                 cb |= (ks[SDL_SCANCODE_UP] ? 1u : 0u) | (ks[SDL_SCANCODE_DOWN] ? 2u : 0u) | (ks[SDL_SCANCODE_LEFT] ? 4u : 0u) |
                       (ks[SDL_SCANCODE_RIGHT] ? 8u : 0u) | (ks[SDL_SCANCODE_RETURN] ? 16u : 0u) | (ks[SDL_SCANCODE_ESCAPE] ? 32u : 0u);

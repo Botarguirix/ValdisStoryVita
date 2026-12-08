@@ -65,6 +65,10 @@ bool fileExists(const std::string& p) { if (FILE* f = std::fopen(p.c_str(), "r")
 // movio otro (la subida dice "completa" pero el archivo no aparece): cada prueba sube los suyos con nombres nuevos.
 std::vector<std::string> gSaveList; std::string gSaveListDir;
 std::string testPath(const std::string& dir, const std::string& base) {
+#ifndef VS_TRUCOS   // version final: los archivos que cambian el juego no hacen nada
+    for (const char* t : {"godmode", "unlockchars", "monkey", "monkeypausa", "tour.txt", "stress.txt", "keys.txt", "bossrush.txt", "bossrush_auto"})
+        if (base == t) return "";
+#endif
     if (fileExists(dir + "/" + base)) return dir + "/" + base;
     if (gSaveListDir != dir) {
         gSaveListDir = dir; gSaveList.clear();
@@ -353,10 +357,9 @@ void debugTourAfterFrame(Game& g, double stepMs, double drawMs, double frameMs) 
     if (gStressOn && gStressAt >= 0) gStressSt.add(stepMs, drawMs, frameMs, inst, g.frame - gStressAt < kEntryFrames);
 }
 
-// ================================================================ menu de TRUCOS
+// ================================================================ menu MODS
 // Se abre con SELECT (libre en los controles del juego). Mientras esta abierto el juego queda en pausa (no avanza la
-// logica; los eventos Draw siguen dibujando la escena). Las opciones de encendido/apagado se guardan como archivos en
-// save/ (los mismos de las herramientas de prueba: godmode, unlockchars...), asi que siguen activas al volver a entrar.
+// logica; los eventos Draw siguen dibujando la escena).
 extern void (*gOverlayHook)(Game&);
 extern int gHudPercent;   // vm.cpp: tamano del HUD (MODS)
 int logrosTotal(); int logrosHechos(); bool logroInfo(int k, std::string& name); void logrosReset();   // logros.cpp
@@ -382,17 +385,12 @@ int rearTouchZone(int x, int y) {
 }
 
 namespace {
-bool gInfMana = false, gShowPerf = false;
-int gMenu = 0;   // 0 ninguno, 1 TRUCOS, 2 MODS
-bool gMenuOpen = false, gBlockInput = false; uint32_t gPrevBtn = 0; int gSel = 0, gSelMods = 0, gRepeat = 0;
-bool gSelectHeld = false, gSelectUsed = false, gSelectLR = false;
-std::vector<int> gWarpRooms; int gWarpSel = 0; int gWarpTarget = -1;
-int gVarMp = -1, gVarSetMp = -1, gVarXp = -1, gVarXpMax = -1, gVarPStat = -1, gVarPSkill = -1;
+bool gShowPerf = false;
+bool gMenuOpen = false, gBlockInput = false; uint32_t gPrevBtn = 0; int gSelMods = 0, gRepeat = 0;
+bool gSelectHeld = false, gSelectLR = false;
 std::string gMsg; int gMsgFrames = 0;
 
-enum { C_GOD, C_MANA, C_LEVEL, C_POINTS, C_UNLOCK, C_WARP, C_PERF, C_LOGROS, C_CLOSE, C_COUNT };
-int gLogroResetArm = 0;   // C_LOGROS: el primer X pide confirmacion, el segundo borra
-enum { M_LANG, M_FONT, M_TSIZE, M_ICONS, M_TOUCH, M_HUD, M_LOGROS, M_CLOSE, M_COUNT };
+enum { M_LANG, M_FONT, M_TSIZE, M_ICONS, M_TOUCH, M_HUD, M_PERF, M_LOGROS, M_CLOSE, M_COUNT };
 bool gLogroList = false; int gLogroTop = 0;   // lista de logros (MODS -> Logros)
 const int kTsizeSteps[] = {100, 90, 80, 70};
 
@@ -433,28 +431,7 @@ void setFlagFile(const char* name, bool on) {
 }
 Instance* player(Game& g) { return gObjPlayer >= 0 ? g.firstOf(gObjPlayer) : nullptr; }
 bool inGameplay(Game& g) { const std::string& n = g.d.rooms[g.room].name; return !isMenuRoom(n) && n != "quit_room" && player(g); }
-void say(const std::string& m) { gMsg = m; gMsgFrames = 150; logf("[trucos] %s\n", m.c_str()); }
-
-std::string label(Game& g, int k) {
-    auto onoff = [](bool b) { return std::string(b ? "SÍ" : "NO"); };
-    switch (k) {
-        case C_GOD: return "Modo dios (no mueres): " + onoff(gGod);
-        case C_MANA: return "Maná infinito: " + onoff(gInfMana);
-        case C_LEVEL: return "Subir un nivel";
-        case C_POINTS: return "+5 puntos de atributo y de habilidad";
-        case C_UNLOCK: return "Personajes y Boss Rush desbloqueados: " + onoff(gUnlockChars);
-        case C_WARP: {   // la fuente del juego dibuja '_' como una flecha: se muestra con espacios
-            std::string n = gWarpRooms.empty() ? std::string("-") : g.d.rooms[gWarpRooms[gWarpSel]].name;
-            std::replace(n.begin(), n.end(), '_', ' ');
-            char cnt[32]; std::snprintf(cnt, sizeof cnt, "  (%d/%d)", gWarpSel + 1, (int)gWarpRooms.size());
-            return "Ir a sala: < " + n + " >" + cnt;
-        }
-        case C_PERF: return "Mostrar rendimiento: " + onoff(gShowPerf);
-        case C_LOGROS: return gLogroResetArm ? "¿Seguro? X otra vez borra los " + std::to_string(logrosHechos()) + " logros"
-                                             : "Reiniciar logros (" + std::to_string(logrosHechos()) + " de " + std::to_string(logrosTotal()) + ")";
-        default: return "Cerrar";
-    }
-}
+void say(const std::string& m) { gMsg = m; gMsgFrames = 150; logf("[aviso] %s\n", m.c_str()); }
 
 // Iconos de botones de la Vita: el juego guarda el nombre de cada boton del mando en variables joy_*_name de
 // general_control (joy_name_script: "A", "B", "X", "Y", "LB", "RB", "LT", "RT", "Start", "Select") y de ahi lo copian los
@@ -498,6 +475,7 @@ std::string modLabel(int k) {
             const char* t[3] = {"Apagado / Off", "Solo arriba / Top only", "Entero / Full"};
             return std::string("Panel trasero / Rear touch: < ") + t[gMods.touch] + " >";
         }
+        case M_PERF: return std::string("Rendimiento / Performance: < ") + (gShowPerf ? (gMods.lang ? "SÍ" : "ON") : (gMods.lang ? "NO" : "OFF")) + " >";
         case M_LOGROS: return "Logros: " + std::to_string(logrosHechos()) + " de " + std::to_string(logrosTotal()) + "  (pausa > Opciones > Logros)";
         case M_HUD: return std::string("HUD: < ") + std::to_string(gMods.hud) + " % >" + (gMods.hud == 100 ? " (original)" : "");
         default: return "Cerrar / Close";
@@ -512,49 +490,11 @@ void modActivate(Game& g, int k, int dir) {
         case M_ICONS: gMods.icons ^= 1; break;
         case M_TOUCH: gMods.touch = (gMods.touch + d + 3) % 3; break;
         case M_HUD: { int i = 0; while (i < 4 && kHudSteps[i] != gMods.hud) i++; i = (i + d + 5) % 5; gMods.hud = kHudSteps[i]; gHudPercent = gMods.hud; break; }
+        case M_PERF: gShowPerf = !gShowPerf; setFlagFile("showperf", gShowPerf); return;
         case M_LOGROS: return;   // la lista esta en el juego: pausa > Mapa/Opc. > Logros (logros.cpp)
         case M_CLOSE: if (dir == 0) { gMenuOpen = false; gBlockInput = true; } return;
     }
     (void)g; modsSave();
-}
-
-void activate(Game& g, int k, int dir) {   // dir 0 = X; -1/+1 = izquierda/derecha
-    switch (k) {
-        case C_GOD: gGod = !gGod; setFlagFile("godmode", gGod); say(gGod ? "Modo dios activado" : "Modo dios desactivado"); break;
-        case C_MANA: gInfMana = !gInfMana; setFlagFile("infmana", gInfMana); say(gInfMana ? "Maná infinito activado" : "Maná infinito desactivado"); break;
-        case C_UNLOCK:
-            gUnlockChars = !gUnlockChars; setFlagFile("unlockchars", gUnlockChars);
-            say(gUnlockChars ? "Personajes desbloqueados y Boss Rush en el menú principal" : "Personajes y Boss Rush: como en la partida");
-            break;
-        case C_PERF: gShowPerf = !gShowPerf; setFlagFile("showperf", gShowPerf); break;
-        case C_LOGROS:
-            if (dir != 0) break;
-            if (!gLogroResetArm) { gLogroResetArm = 1; break; }
-            gLogroResetArm = 0; logrosReset(); say("Logros reiniciados: todos bloqueados otra vez");
-            break;
-        case C_LEVEL:
-            if (dir != 0) break;
-            if (!inGameplay(g) || gVarXp < 0 || gVarXpMax < 0) { say("Solo dentro de la partida"); break; }
-            g.globals[gVarXp] = Value(g.globals[gVarXpMax].num() + 1);   // el propio juego sube el nivel en el Step del jugador
-            say("Subes un nivel (máximo 20; 99 en Masterquest)");
-            break;
-        case C_POINTS:
-            if (dir != 0) break;
-            if (!inGameplay(g) || gVarPStat < 0 || gVarPSkill < 0) { say("Solo dentro de la partida"); break; }
-            g.globals[gVarPStat] = Value(g.globals[gVarPStat].num() + 5);
-            g.globals[gVarPSkill] = Value(g.globals[gVarPSkill].num() + 5);
-            say("+5 puntos de atributo y +5 de habilidad: gástalos en el menú de pausa");
-            break;
-        case C_WARP:
-            if (gWarpRooms.empty()) break;
-            if (dir != 0) { int n = (int)gWarpRooms.size(); gWarpSel = ((gWarpSel + dir) % n + n) % n; break; }
-            if (!inGameplay(g)) { say("Solo dentro de la partida"); break; }
-            gWarpTarget = gWarpRooms[gWarpSel]; g.pendingRoom = gWarpTarget; gMenuOpen = false; gBlockInput = true;
-            { std::string n = g.d.rooms[gWarpTarget].name; std::replace(n.begin(), n.end(), '_', ' ');
-              say("Viajando a " + n + " (si apareces en una pared, elige otra sala)"); }
-            break;
-        case C_CLOSE: if (dir == 0) { gMenuOpen = false; gBlockInput = true; } break;
-    }
 }
 
 void drawOverlay(Game& g) {
@@ -575,8 +515,7 @@ void drawOverlay(Game& g) {
         overlayRect(0, 0, (float)W, (float)H, 0, 0.45f);
         overlayRect(x0, y0, x1, y1, 0x201010, 0.92f);
         overlayRect(x0, y0, x1, y0 + 3, 0x00CCFF, 1);
-        bool mods = gMenu == 2;
-        if (mods && gLogroList) {
+        if (gLogroList) {
             overlayText(g, x0 + 20, y0 + 12, "LOGROS: " + std::to_string(logrosHechos()) + " de " + std::to_string(logrosTotal()), 0.6, 0x00CCFF, 1);
             for (int k = 0; k < 14; k++) {
                 int i = gLogroTop + k; std::string nm; if (i >= logrosTotal()) break;
@@ -586,15 +525,13 @@ void drawOverlay(Game& g) {
             overlayText(g, x0 + 20, y1 - 32, "Arriba/Abajo mover - X u O volver", 0.35, 0xB0B0B0, 1);
             return;
         }
-        overlayText(g, x0 + 20, y0 + 12, mods ? "MODS" : "TRUCOS", 0.6, 0x00CCFF, 1);
-        int n = mods ? M_COUNT : C_COUNT, sel = mods ? gSelMods : gSel;
-        for (int k = 0; k < n; k++) {
+        overlayText(g, x0 + 20, y0 + 12, "MODS", 0.6, 0x00CCFF, 1);
+        for (int k = 0; k < M_COUNT; k++) {
             float y = y0 + 56 + k * 34;
-            if (k == sel) overlayRect(x0 + 10, y - 4, x1 - 10, y + 28, 0x604020, 0.95f);
-            overlayText(g, x0 + 24, y, mods ? modLabel(k) : label(g, k), 0.45, k == sel ? 0x00E0FF : 0xFFFFFF, 1);
+            if (k == gSelMods) overlayRect(x0 + 10, y - 4, x1 - 10, y + 28, 0x604020, 0.95f);
+            overlayText(g, x0 + 24, y, modLabel(k), 0.45, k == gSelMods ? 0x00E0FF : 0xFFFFFF, 1);
         }
-        overlayText(g, x0 + 20, y1 - 32, mods ? "\x11 / Izq / Der cambiar - \x12 o SELECT cerrar   (SELECT + L + R: trucos)"
-                                              : "\x11 elegir - Izq/Der cambiar (L/R de 10 en 10) - \x12 o SELECT cerrar", 0.35, 0xB0B0B0, 1);
+        overlayText(g, x0 + 20, y1 - 32, "\x11 / Izq / Der cambiar - \x12 o SELECT cerrar", 0.35, 0xB0B0B0, 1);
     }
     if (gMsgFrames > 0) {
         float y = H - 46.f;
@@ -605,19 +542,8 @@ void drawOverlay(Game& g) {
 } // namespace
 
 void cheatsInit(Game& g) {
-    gInfMana = testExists(gSaveDir, "infmana");
     gShowPerf = testExists(gSaveDir, "showperf");
     modsLoad();
-    gVarMp = varByName(g, "mp"); gVarSetMp = varByName(g, "set_mp");
-    gVarXp = varByName(g, "xp"); gVarXpMax = varByName(g, "xp_max");
-    gVarPStat = varByName(g, "point_stat"); gVarPSkill = varByName(g, "point_skill");
-    gWarpRooms.clear();
-    for (size_t r = 0; r < g.d.rooms.size(); r++) {
-        const std::string& n = g.d.rooms[r].name;
-        if (isMenuRoom(n) || n == "quit_room" || n == "intro_1" || n.compare(0, 5, "test_") == 0) continue;
-        if (g.d.rooms[r].insts.empty() && g.d.rooms[r].tiles.empty()) continue;
-        gWarpRooms.push_back((int)r);
-    }
     gOverlayHook = drawOverlay;
     gLogroToast = say;   // aviso de logro desbloqueado
     joyIconsInit(g);
@@ -641,16 +567,6 @@ void cheatsStep(Game& g) {
             if (!riding) p->depth = 0;
         }
     }
-    if (gInfMana && gVarMp >= 0 && gVarSetMp >= 0)
-        if (Instance* p = player(g)) p->vars[gVarMp] = g.globals[gVarSetMp];
-    // tras saltar de sala: si el jugador queda fuera de los limites de la sala, se le pone dentro
-    if (gWarpTarget >= 0 && g.room == gWarpTarget && g.pendingRoom < 0) {
-        if (Instance* p = player(g)) {
-            p->x = std::max(48.0, std::min(p->x, (double)g.roomW - 48));
-            p->y = std::max(48.0, std::min(p->y, (double)g.roomH - 96));
-        }
-        gWarpTarget = -1;
-    }
     if (gMsgFrames > 0) gMsgFrames--;
 }
 
@@ -661,16 +577,13 @@ bool cheatsInput(Game& g, uint32_t b) {
     if (!gMenuOpen && bossRushModeInput(g, b, false)) return true;
     if (!gMenuOpen) {
         if (gBlockInput) { if (b == 0) gBlockInput = false; else { clearPad(); return false; } }
-        // SELECT: al soltarlo abre MODS; si mientras se mantiene se pulsan L y R, abre TRUCOS
-        if (pr & 64) { gSelectHeld = true; gSelectUsed = false; gSelectLR = false; }
+        // SELECT: al soltarlo abre MODS; con L o R pulsados a la vez no se abre
+        if (pr & 64) { gSelectHeld = true; gSelectLR = false; }
         if (gSelectHeld) {
-            if ((b & 64) && (b & 128) && (b & 256) && !gSelectUsed) {
-                gSelectUsed = true; gMenu = 1; gLogroResetArm = 0; gMenuOpen = true; gRepeat = 0; clearPad(); return true;
-            }
-            if (b & (128 | 256)) gSelectLR = true;   // tocar L o R con SELECT nunca abre MODS al soltar
+            if (b & (128 | 256)) gSelectLR = true;
             if (!(b & 64)) {
                 gSelectHeld = false;
-                if (!gSelectUsed && !gSelectLR) { gMenu = 2; gMenuOpen = true; gRepeat = 0; clearPad(); return true; }
+                if (!gSelectLR) { gMenuOpen = true; gRepeat = 0; clearPad(); return true; }
             }
             clearPad();   // mientras se mantiene SELECT el juego no recibe el mando (SELECT no tiene uso en el juego)
             return false;
@@ -681,7 +594,7 @@ bool cheatsInput(Game& g, uint32_t b) {
     if (gMsgFrames > 0) gMsgFrames--;
     uint32_t dirs = b & 15, act = pr;   // repeticion al mantener una direccion
     if (dirs) { if (++gRepeat > 24 && gRepeat % 4 == 0) act |= dirs; } else gRepeat = 0;
-    if (gMenu == 2 && gLogroList) {   // lista de logros: arriba/abajo, X u O vuelve a MODS
+    if (gLogroList) {   // lista de logros: arriba/abajo, X u O vuelve a MODS
         int n = logrosTotal();
         if (act & 1) gLogroTop = std::max(0, gLogroTop - 1);
         if (act & 2) gLogroTop = std::min(std::max(0, n - 14), gLogroTop + 1);
@@ -689,26 +602,11 @@ bool cheatsInput(Game& g, uint32_t b) {
         if (pr & 64) { gLogroList = false; gMenuOpen = false; gBlockInput = true; }
         return true;
     }
-    if (gMenu == 2) {
-        if (act & 1) gSelMods = (gSelMods + M_COUNT - 1) % M_COUNT;
-        if (act & 2) gSelMods = (gSelMods + 1) % M_COUNT;
-        if (pr & 4) modActivate(g, gSelMods, -1);
-        if (pr & 8) modActivate(g, gSelMods, +1);
-        if (gMenuOpen && (pr & 16)) modActivate(g, gSelMods, 0);
-        if (gMenuOpen && (pr & (32 | 64))) { gMenuOpen = false; gBlockInput = true; }
-        return true;
-    }
-    if (act & 3) gLogroResetArm = 0;   // al moverse se cancela la confirmacion
-    if (act & 1) gSel = (gSel + C_COUNT - 1) % C_COUNT;
-    if (act & 2) gSel = (gSel + 1) % C_COUNT;
-    if (act & 4) activate(g, gSel, -1);
-    if (act & 8) activate(g, gSel, +1);
-    if (gSel == C_WARP && !gWarpRooms.empty()) {
-        int n = (int)gWarpRooms.size();
-        if (pr & 128) gWarpSel = ((gWarpSel - 10) % n + n) % n;
-        if (pr & 256) gWarpSel = (gWarpSel + 10) % n;
-    }
-    if (gMenuOpen && (pr & 16)) activate(g, gSel, 0);
+    if (act & 1) gSelMods = (gSelMods + M_COUNT - 1) % M_COUNT;
+    if (act & 2) gSelMods = (gSelMods + 1) % M_COUNT;
+    if (pr & 4) modActivate(g, gSelMods, -1);
+    if (pr & 8) modActivate(g, gSelMods, +1);
+    if (gMenuOpen && (pr & 16)) modActivate(g, gSelMods, 0);
     if (gMenuOpen && (pr & (32 | 64))) { gMenuOpen = false; gBlockInput = true; }
     return true;   // el frame en que se cierra tampoco avanza
 }
