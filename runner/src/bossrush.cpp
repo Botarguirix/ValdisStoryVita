@@ -461,9 +461,9 @@ bool isMenuRoomPub(const std::string& n);   // debugtour.cpp
 // ---- Masterquest con nivel maximo 99. El juego corta en el 20 dentro del Step del jugador (no sube y deja la barra llena);
 // vm.cpp guarda la experiencia antes de ese Step y aqui, despues, se deshace el corte y se sube igual que lo hace el juego.
 bool mqCap99Active() { return gMqActive && gMqRun.cap99; }
-// Experiencia para subir del nivel lv con el tope en 99. Hasta el 19, la del juego (35 x nivel^2); desde el 20, curva suave
-// elegida por el usuario: 14000 y 700 mas por cada nivel (del 20 al 99: ~3,3 millones en vez de ~11,1).
-double mqXpNeed(double lv) { return lv < 20 ? 35 * lv * lv : 14000 + 700 * (lv - 20); }
+// Experiencia para subir del nivel lv con el tope en 99. Hasta el 19, la del juego (35 x nivel^2); desde el 20, curva plana
+// elegida por el usuario (7-12): 12600 por nivel, unos 996 mil del 20 al 99.
+double mqXpNeed(double lv) { return lv < 20 ? 35 * lv * lv : 12600; }
 bool mqCapBefore(Game& g, double& xp, double& lv) {
     if (!mqCap99Active()) return false;
     xp = gnum(g, "xp"); lv = gnum(g, "wyatt_lv");
@@ -741,18 +741,19 @@ bool bossRushModeOverlay(Game& g) {
         overlayRect(x0, y0, x1, y1, 0x201010, 0.94f);
         overlayRect(x0, y0, x1, y0 + 3, 0x00CCFF, 1);
         overlayText(g, x0 + 20, y0 + 12, "MASTERQUEST", 0.6, 0x00CCFF, 1);
-        std::string rows[6] = {"Multiplicador de enemigos: < x" + std::to_string(gMqSet.mult) + " >",
-                               "Enemigos extra al azar por sala: < " + std::to_string(gMqSet.extra) + " >",
-                               std::string("Tipos de los extra: < ") + (gMqSet.any ? "Cualquiera" : "De la zona") + " >",
-                               std::string("Nivel máximo: < ") + (gMqSet.cap99 ? "99" : "20 (como el juego)") + " >",
-                               "Elegir dificultad y empezar", "Volver"};
+        bool es = gMods.lang == 1;
+        std::string rows[6] = {std::string(es ? "Multiplicador de enemigos" : "Enemy multiplier") + ": < x" + std::to_string(gMqSet.mult) + " >",
+                               std::string(es ? "Enemigos extra al azar por sala" : "Random extra enemies per room") + ": < " + std::to_string(gMqSet.extra) + " >",
+                               std::string(es ? "Tipos de los extra" : "Extra enemy types") + ": < " + (gMqSet.any ? (es ? "Cualquiera" : "Any") : (es ? "De la zona" : "From the area")) + " >",
+                               std::string(es ? "Nivel máximo" : "Level cap") + ": < " + (gMqSet.cap99 ? "99" : es ? "20 (como el juego)" : "20 (as in the game)") + " >",
+                               es ? "Elegir dificultad y empezar" : "Choose difficulty and start", es ? "Volver" : "Back"};
         for (int k = 0; k < 6; k++) {
             float y = y0 + 64 + k * 38;
             if (k == gMqRow) overlayRect(x0 + 10, y - 4, x1 - 10, y + 28, 0x604020, 0.95f);
             overlayText(g, x0 + 24, y, rows[k], 0.45, k == gMqRow ? 0x00E0FF : 0xFFFFFF, 1);
         }
-        overlayText(g, x0 + 20, y0 + 300, "Las salas con jefe no cambian. Con muchos enemigos bajan los fps.", 0.36, 0xD0D0D0, 1);
-        overlayText(g, x0 + 20, y1 - 32, "\x11 elegir - Izq/Der cambiar - \x12 volver.", 0.35, 0xB0B0B0, 1);
+        overlayText(g, x0 + 20, y0 + 300, es ? "Las salas con jefe no cambian. Con muchos enemigos bajan los fps." : "Boss rooms do not change. Many enemies lower the frame rate.", 0.36, 0xD0D0D0, 1);
+        overlayText(g, x0 + 20, y1 - 32, es ? "\x11 elegir - Izq/Der cambiar - \x12 volver." : "\x11 select - Left/Right change - \x12 back.", 0.35, 0xB0B0B0, 1);
         return true;
     }
     if (gSt == St::Off) return false;

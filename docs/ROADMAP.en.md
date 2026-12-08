@@ -2,7 +2,7 @@
 
 [Español](ROADMAP.md) · **English**
 
-Updated: 2026-11-30. Published version: **1.0**.
+Updated: 2026-12-07. Published version: **1.0**. In the source: **1.0.1**.
 
 Legend: ✅ verified ON THE VITA · 🖥️ tested on PC only · ⬜ pending · 🔶 improved, something left
 
@@ -14,10 +14,11 @@ This is the English version. The [Spanish roadmap](ROADMAP.md) keeps the detaile
 |---|---|---|
 | F.1 | AOT 0.9.4 installed, launched and played by the user | ✅ (30 Nov) |
 | F.2 | **New Game → -Extra Modes-**: row, page, back and cancel | ✅ (30 Nov, screenshots) |
-| F.6 | Level cap 99: the user reached 51 (helped by the cheats menu). The Spanish "MÁX" bug is fixed and a softer curve applied: still to be seen on the Vita, plus save and load | 🖥️ |
+| F.6 | Level cap 99: 1.0.1 uses a flat curve, 12,600 per level from 20 on (chosen by the user). Still to be seen on the Vita | 🖥️ |
 | F.4 / F.5 / F.7 | Lvl1 (armors and Master Scrolls), Masterquest frame rate with x2 and x3 in more rooms, boss rewards with a smaller HUD | 🔶 no bugs reported by the user; not checked one by one. x3 + 6 extras in outer_slum_2: 40–57 fps |
-| F.9 | English text for the Masterquest submenu | ⬜ |
+| F.9 | Masterquest submenu: tested by the user; English text added in 1.0.1 | ✅ submenu (7 Dec) · 🖥️ English |
 | F.11 | Test the public 1.0 VPK on the Vita and attach it to the release | ⬜ |
+| F.12 | Remove the cheats menu at the final review (requested by the user, 7 Dec) | ⬜ |
 
 ## Future: Dark Souls mode (requested by the user, 30 Nov)
 
@@ -37,8 +38,8 @@ To decide before starting: enemy health and damage growth per run and any limit;
 
 | Item | Status |
 |---|---|
-| 2.1–2.7 Full campaign with all 4 characters, endings, save and load, menus and audio | ⬜ still needs a complete playthrough by hand |
-| 3.3 Suspend and resume in the middle of a game | ⬜ |
+| 2.1–2.7 Full campaign | ✅ (7 Dec, confirmed by the user) |
+| 3.3 Suspend and resume in the middle of a game | ✅ (7 Dec, confirmed by the user) |
 | 4.1 / 4.4 Comfort of L/R and the rear touch pad | ⬜ by hand |
 | 1.7 Attack animations · 9.7 icons of items dropped by enemies | 🖥️ |
 | 9.1 Crash when opening a chest: confirm with a long session | 🔶 fixed |
@@ -97,7 +98,7 @@ To decide before starting: enemy health and damage growth per run and any limit;
 |---|---|
 | 10.9 | New modes moved from the main menu into **New Game → Extra Modes** (press up from Normal) |
 | 10.10 | Boss rewards were drawn behind the rating panel; now drawn in front, as in the original game |
-| 10.11 | Masterquest level cap 20 or 99. Levels past 20 are earned in combat, with a softer curve (14,000 + 700 per level above 20); the game's other experience rules still apply. A Spanish-language bug that showed MAX instead of the experience was fixed |
+| 10.11 | Masterquest level cap 20 or 99. Levels past 20 are earned in combat, with a softer curve (14,000 + 700 per level above 20); the game's other experience rules still apply. A Spanish-language bug that showed MAX instead of the experience was fixed **1.0.1 (7 Dec):** the curve is now flat, 12,600 per level from 20 on. |
 
 ## Testing tools and project rules
 

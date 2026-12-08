@@ -2,7 +2,7 @@
 
 **Español** · [English](ROADMAP.en.md)
 
-Actualizado: 2026-11-30. Versión publicada: **1.0**.
+Actualizado: 2026-12-07. Versión publicada: **1.0**. En el código: **1.0.1**.
 
 Leyenda: ✅ verificado EN LA VITA · 🖥️ solo probado en PC · ⬜ pendiente · 🔶 mejorado, pero queda algo
 
@@ -12,10 +12,11 @@ Leyenda: ✅ verificado EN LA VITA · 🖥️ solo probado en PC · ⬜ pendient
 |---|---|---|
 | F.1 | Versión AOT 0.9.4 instalada, arrancada y jugada por el usuario | ✅ (30-11) |
 | F.2 | **Nueva partida → -Modos extra-**: fila, página, Volver y cancelar | ✅ (30-11, capturas) |
-| F.6 | Nivel máximo 99: el usuario llegó al 51 (con ayuda de TRUCOS). Corregido el "MÁX" en español y aplicada la curva suave (10.11–10.13): falta verlo en la Vita y guardar y cargar | 🖥️ |
+| F.6 | Nivel máximo 99: en la 1.0.1 la curva es plana, 12 600 por nivel desde el 20 (elegida por el usuario). Falta verlo en la Vita | 🖥️ |
 | F.4 / F.5 / F.7 | Lvl1 (armaduras y Master Scroll), fps de Masterquest con x2 y x3 en más salas y recompensas de jefes con el HUD reducido | 🔶 el usuario no reportó fallos; sin medir uno por uno. x3 + 6 extra en outer_slum_2: 40–57 fps |
-| F.9 | Texto en inglés del submenú de Masterquest (10.8) | ⬜ |
+| F.9 | Submenú de Masterquest: probado por el usuario; texto en inglés añadido en la 1.0.1 | ✅ submenú (7-12) · 🖥️ inglés |
 | F.11 | Probar en la Vita el VPK público 1.0 y adjuntarlo al release | ⬜ |
+| F.12 | Quitar el menú de TRUCOS en la última revisión, antes del cierre (pedido del usuario, 7-12) | ⬜ |
 
 ## Futuro: modo Dark Souls (pedido del usuario, 30-11)
 
@@ -35,8 +36,8 @@ Por decidir antes de empezar: cuánto suben vida y daño enemigos por vuelta y s
 
 | Punto | Estado |
 |---|---|
-| 2.1–2.7 Campaña completa con los 4 personajes, finales, guardar y cargar, menús y audio | ⬜ falta jugarla entera a mano |
-| 3.3 Suspender y reanudar en mitad de la partida | ⬜ |
+| 2.1–2.7 Campaña completa | ✅ (7-12, confirmado por el usuario) |
+| 3.3 Suspender y reanudar en mitad de la partida | ✅ (7-12, confirmado por el usuario) |
 | 4.1 / 4.4 Comodidad de L/R y del panel trasero | ⬜ a mano |
 | 1.7 Animaciones de ataque · 9.7 icono de los objetos que sueltan los enemigos | 🖥️ |
 | 9.1 Cuelgue al abrir un cofre: confirmar con una sesión larga | 🔶 corregido |
@@ -220,6 +221,6 @@ Aquí se anotan los errores y mejoras que el usuario vaya encontrando antes de l
 |---|---|---|---|
 | 10.9 | Pasar los modos nuevos del menú principal a **Nueva partida**: fila **-Modos extra-** encima de "Game Mode" (arriba desde Normal) con Boss Rush, Lvl1, Masterquest y Volver. Lvl1 y Masterquest vuelven a la lista de dificultades. El menú principal queda como el del juego | Título | 🖥️ (30-11) |
 | 10.10 | **Recompensas del jefe** detrás del panel de puntuación. Causa: `boss_rating` y `general_control` tienen la misma profundidad (-20) y el panel se pintaba encima. Ahora el panel va un nivel detrás; se quita el apaño de 9.5 que lo encogía y lo movía | Jefes | 🖥️ (30-11, Boss Rush con Yeti) |
-| 10.11 | Masterquest: opción **Nivel máximo 20 / 99**. Con 99 se sigue subiendo con la experiencia del juego (mismos puntos por nivel; curva suave elegida por el usuario: del 20 al 98 cada nivel pide 14 000 + 700 × (nivel − 20), unos 3,3 millones en total en vez de 11,1 con la fórmula del juego). Se anota por ranura. Las reglas de experiencia del juego no cambian (se reduce a la mitad si el nivel supera 4 veces el de los enemigos), así que llegar al 99 es lento | Masterquest | 🖥️ (30-11, con experiencia inyectada para la prueba) |
+| 10.11 | Masterquest: opción **Nivel máximo 20 / 99**. Con 99 se sigue subiendo con la experiencia del juego (mismos puntos por nivel; curva suave elegida por el usuario: del 20 al 98 cada nivel pide 14 000 + 700 × (nivel − 20), unos 3,3 millones en total en vez de 11,1 con la fórmula del juego). Se anota por ranura. Las reglas de experiencia del juego no cambian (se reduce a la mitad si el nivel supera 4 veces el de los enemigos), así que llegar al 99 es lento **1.0.1 (7-12):** la curva pasa a ser plana, 12 600 por nivel desde el 20. | Masterquest | 🖥️ (30-11, con experiencia inyectada para la prueba) |
 | 10.12 | En español la pantalla de Estado mostraba MÁX en vez de la experiencia por encima del 20 (visto por el usuario en la Vita, nivel 51). El cambio solo reconocía MAX sin tilde | Masterquest | 🖥️ (30-11) corregido, captura en PC en español |
 | 10.13 | masterquest.txt: una línea antigua de 4 datos tomaba el 5.º de la línea siguiente y activaba el tope 99 en esa ranura | Masterquest | 🖥️ (30-11) corregido |
