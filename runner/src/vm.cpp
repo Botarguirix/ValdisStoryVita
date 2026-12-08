@@ -328,20 +328,28 @@ void logroScreenBeforeMenu(Game& g, Instance* self); void logroScreenDraw(Game& 
 static int gOptMenuCode = -2;
 // Modo Nivel 1 (bossrush.cpp, 9.11): toda la experiencia entra por gain_xp_script; con el modo activo se deja global.xp
 // como estaba antes de llamarlo, asi la barra nunca se llena (ni dentro del mismo paso)
-bool lv1Active(); static int gXpCode = -2, gXpVar = -2;
+bool lv1Active(); double dsXpMult(); static int gXpCode = -2, gXpVar = -2;
 struct XpHook {
-    Game* g = nullptr; Value saved;
+    Game* g = nullptr; Value saved; bool freeze = false; double mult = 1;
     XpHook(Game& gm, int codeId) {
         if (gXpCode == -2) {
             gXpCode = -1; for (size_t i = 0; i < gm.d.codes.size(); i++) if (gm.d.codes[i].name == "gml_Script_gain_xp_script") gXpCode = (int)i;
             gXpVar = -1; for (size_t v = 0; v < gm.d.varNames.size(); v++) if (gm.d.varNames[v] == "xp") gXpVar = (int)v;
         }
-        if (codeId != gXpCode || gXpVar < 0 || !lv1Active()) return;
+        if (codeId != gXpCode || gXpVar < 0) return;
+        freeze = lv1Active(); mult = dsXpMult();
+        if (!freeze && mult <= 1) return;
         g = &gm; if (const Value* x = gm.globals.get(gXpVar)) saved = *x; else saved = Value(0.0);
     }
     ~XpHook() {
         if (!g) return;
         static int logged = 0; const Value* x = g->globals.get(gXpVar);
+        if (!freeze) {   // Dark Souls: lo ganado (enemigos, jefes y recompensas) se multiplica
+            if (!x) return;
+            double gano = x->num() - saved.num(); if (gano <= 0) return;
+            if (logged < 6) { logged++; logf("[darksouls] experiencia %.0f -> %.0f\n", gano, gano * mult); }
+            g->globals[gXpVar] = Value(saved.num() + gano * mult); return;
+        }
         if (logged < 3 && x && x->num() != saved.num()) { logged++; logf("[nivel1] experiencia bloqueada (+%.0f)\n", x->num() - saved.num()); }
         g->globals[gXpVar] = saved;
     }
@@ -366,6 +374,31 @@ struct CapHook {
     }
     ~CapHook() { if (g) mqCapAfter(*g, self, xp, lv); if (swapped) gMaxTextSwap.clear(); }
 };
+// El cartel de recompensa del jefe dibuja xp_check sin multiplicar: se ensena ya multiplicado solo mientras se dibuja
+struct DsPanelHook {
+    Instance* self = nullptr; int var = -1; Value saved;
+    DsPanelHook(Game& gm, int codeId, Instance* s) {
+        static int code = -2, v = -1;
+        if (code == -2) {
+            code = -1; for (size_t i = 0; i < gm.d.codes.size(); i++) if (gm.d.codes[i].name == "gml_Object_boss_rating_Draw_0") code = (int)i;
+            for (size_t i = 0; i < gm.d.varNames.size(); i++) if (gm.d.varNames[i] == "xp_check") v = (int)i;
+        }
+        if (codeId != code || v < 0 || !s || dsXpMult() <= 1) return;
+        const Value* x = s->vars.get(v); if (!x) return;
+        self = s; var = v; saved = *x; s->vars[v] = Value(saved.num() * dsXpMult());
+    }
+    ~DsPanelHook() { if (self) self->vars[var] = saved; }
+};
+void dsScaleEnemy(Game& g, Instance* e);   // bossrush.cpp
+struct DsHook {
+    Game* g = nullptr; Instance* self = nullptr;
+    DsHook(Game& gm, int codeId, Instance* s) {
+        static int code = -2;
+        if (code == -2) { code = -1; for (size_t i = 0; i < gm.d.codes.size(); i++) if (gm.d.codes[i].name == "gml_Script_nme_difficulty_script") code = (int)i; }
+        if (codeId == code) { g = &gm; self = s; }
+    }
+    ~DsHook() { if (g) dsScaleEnemy(*g, self); }
+};
 struct OptMenuHook {
     Game* g = nullptr; Instance* self = nullptr;
     OptMenuHook(Game& gm, int codeId, Instance* s) {
@@ -382,6 +415,8 @@ Value Game::call(int codeId, Ctx ctx, Value* args, int argc) {
     OptMenuHook optMenuHook(*this, codeId, ctx.self);
     XpHook xpHook(*this, codeId);
     CapHook capHook(*this, codeId, ctx.self);
+    DsHook dsHook(*this, codeId, ctx.self);
+    DsPanelHook dsPanelHook(*this, codeId, ctx.self);
     SampFnScope sfs(-1);   // dentro del script ya no se esta en la funcion integrada que lo llamo
     if (aotEnabled && aot[codeId] && !(prof && !profCode.empty())) {   // codigo nativo (sin perfilador por script)
         Value* savedArgs = curArgs; int savedArgc = curArgc; int savedCode = curCode;

@@ -21,7 +21,7 @@ Leyenda: ✅ verificado EN LA VITA · 🖥️ solo probado en PC · ⬜ pendient
 
 ## Futuro: modo Dark Souls (pedido del usuario, 30-11)
 
-⬜ Sin empezar. Es un New Game+ en el que cada vuelta es más difícil.
+🖥️ **Fase 1 hecha (8-12), probada solo en PC.** Nueva partida → Modos extra → **Dark Souls**: se elige la partida de origen y el mismo personaje. Se heredan nivel, atributos, habilidades, armas, hechizos, equipo y almas; la historia empieza de cero. Cada vuelta, enemigos con +50 % de vida y +25 % de daño y la experiencia (enemigos, jefes y recompensas) se duplica: x2, x4, x8…; contador NG+ en `save/darksouls.txt`; nivel máximo 99 de momento. Visto en PC: menús, Wyatt de nivel 20 heredado y vida de enemigos escalada (25 → 38). Sin probar: cargar la ranura después, subida del contador al vencer, daño recibido, jefes y la Vita. Pendiente: fase 2 (nivel 999) y fase 3 (puntos repetibles en habilidades).
 
 | # | Idea |
 |---|---|

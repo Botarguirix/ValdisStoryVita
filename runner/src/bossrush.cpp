@@ -38,6 +38,7 @@ void overlaySize(int& w, int& h);
 void overlayRect(float x1, float y1, float x2, float y2, uint32_t bgr, float alpha);
 void overlayText(Game& g, double x, double y, const std::string& s, double scale, uint32_t bgr, double alpha);
 
+extern void (*gLogroToast)(const std::string&);   // debugtour.cpp: aviso en pantalla
 namespace {
 struct BossDef { int n; const char* name; const char* room; const char* obj; const char* pre; char ent = 'O'; };
 // ent (solo sin instantanea): 'O' junto al jefe o arriba al centro; 'L' / 'R' puerta izquierda / derecha de la sala;
@@ -298,10 +299,11 @@ void viewDraw(Game& g) {
         titleRow(g, c, 206, 2, p ? p : es ? "-Modos extra-" : "-Extra Modes-", p || gOnExtraRow, 0x5FB1FF);
     } else if (page == 2) {
         titleRow(g, c, 252, 2, es ? "-Modos extra-" : "-Extra Modes-", true, 0x5FB1FF);
-        titleRow(g, c, 298, 1, "-Boss Rush-", gExtraRow == 0, 0xFFB15F);
-        titleRow(g, c, 344, 2, es ? "-Modo Lvl1-" : "-Lvl1 Mode-", gExtraRow == 1, 0x5FB1FF);
-        titleRow(g, c, 390, 1, "-Masterquest-", gExtraRow == 2, 0x5F5FFF);
-        titleRow(g, c, 436, 2, es ? "-Volver-" : "-Back-", gExtraRow == 3, 0x00CCFF);
+        titleRow(g, c, 294, 1, "-Boss Rush-", gExtraRow == 0, 0xFFB15F);
+        titleRow(g, c, 334, 2, es ? "-Modo Lvl1-" : "-Lvl1 Mode-", gExtraRow == 1, 0x5FB1FF);
+        titleRow(g, c, 374, 1, "-Masterquest-", gExtraRow == 2, 0x5F5FFF);
+        titleRow(g, c, 414, 2, "-Dark Souls-", gExtraRow == 3, 0x3030FF);
+        titleRow(g, c, 454, 1, es ? "-Volver-" : "-Back-", gExtraRow == 4, 0x00CCFF);
     }
 }
 
@@ -451,7 +453,117 @@ void mqStep(Game& g) {
     mqPopulate(g);
 }
 
+// ---- Modo Dark Souls, fase 1 (pedido del usuario, 8-12): New Game+ que conserva el personaje de una partida y cada vuelta
+// tiene enemigos mas fuertes (+50 % de vida y +25 % de dano por vuelta, sobre los valores base). Se entra por Nueva partida ->
+// Modos extra -> Dark Souls, se elige la partida de origen y despues dificultad, ranura y el MISMO personaje. save/darksouls.txt:
+// "ranura vuelta vencida"; la vuelta solo sube si la anterior se vencio (aparece ending_control).
+struct DsSlot { int loop = 0, beaten = 0; };
+struct DsSource { int slot = 0, ch = 1, lv = 1, loop = 1; std::vector<std::pair<std::string, double>> vals; };
+bool gDsMenu = false, gDsPending = false, gDsActive = false;
+int gDsRow = 0, gDsPick = 0, gDsLoop = 0, gDsSlotNow = 0;
+std::vector<DsSource> gDsList;
+DsSource gDsSrc;
+std::map<int, DsSlot> dsSlots() {
+    std::map<int, DsSlot> m; std::string t;
+    if (!bgio::read(gSaveDir + "/darksouls.txt", t)) return m;
+    for (size_t p = 0; p < t.size();) {
+        int s = 0; DsSlot d;
+        std::string line = t.substr(p, t.find('\n', p) - p);
+        if (std::sscanf(line.c_str(), "%d %d %d", &s, &d.loop, &d.beaten) == 3 && s > 0 && d.loop > 0) m[s] = d;
+        size_t e = t.find('\n', p); if (e == std::string::npos) break; p = e + 1;
+    }
+    return m;
+}
+void dsWrite(const std::map<int, DsSlot>& m) {
+    std::string o = "; Ranuras en modo Dark Souls: ranura vuelta vencida\n";
+    for (auto& [s, d] : m) o += std::to_string(s) + " " + std::to_string(d.loop) + " " + std::to_string(d.beaten) + "\n";
+    bgio::write(gSaveDir + "/darksouls.txt", o);
+}
+// Que se hereda: el personaje (nivel, atributos, habilidades, armas, hechizos, equipo, almas). La historia empieza de cero.
+bool dsCarries(const std::string& n) {
+    static const char* exact[] = {"wyatt_lv", "reina_lv", "vladyn_lv", "gilda_lv", "point_stat", "point_skill", "xp", "xp_max",
+        "str", "int", "agi", "luck", "pot_hp", "pot_hp_max", "pot_mp", "pot_mp_max", "hat", "hat_hp", "charms", "limit",
+        "limit_learned", "skill_jump", "skill_combo", "skill_mental", "skill_cutter", "purgatory_lv", "razor_blade", "rune_blade",
+        "wanderer_blade", "warrior_blade", "sacred_blade", "sacrificial_blade", "assassin_blade", "commander_blade", "king_blade",
+        "mage_blade", "judgment_blade", "warlock_blade", "heratic_blade", "raven_lv", "nail", "call", "claw", "shriek", "talon",
+        "howl", "seraphic_lv", "feathers", "wings", "ascent", "hooks", "sickles", "scyths", "shell_lv"};
+    for (const char* e : exact) if (n == e) return true;
+    for (const char* pre : {"wep_", "armor_", "acc_", "soul_", "fin_", "eqp_"}) if (n.rfind(pre, 0) == 0) return true;
+    return n.size() > 3 && n.compare(n.size() - 3, 3, "_on") == 0;
+}
+void dsScan(Game& g) {
+    static const char* names[17] = {"", "vvvo.dat", "vvvr.dat", "vvva.dat", "vvvz.dat", "vvvx.dat", "vvvc.dat", "vvvv.dat", "vvvf.dat",
+                                    "vvvg.dat", "vvvh.dat", "vvvj.dat", "vvvn.dat", "vvvm.dat", "vvvk.dat", "vvvw.dat", "vvve.dat"};
+    gDsList.clear();
+    std::map<int, DsSlot> m = dsSlots();
+    for (int s = 1; s <= 16; s++) {
+        std::string data; if (!bgio::read(g.savePath(names[s]), data)) continue;
+        double pc = 0, lv = 0; if (!iniVal(data, "global.player_current", pc) || !iniVal(data, "global.wyatt_lv", lv)) continue;
+        DsSource d; d.slot = s; d.ch = (int)pc; d.lv = (int)lv;
+        if (m.count(s)) d.loop = m[s].loop + (m[s].beaten ? 1 : 0);
+        for (size_t p = 0; p < data.size();) {
+            size_t e = data.find('\n', p); if (e == std::string::npos) e = data.size();
+            std::string line = data.substr(p, e - p); p = e + 1;
+            if (line.rfind("global.", 0) != 0) continue;
+            size_t eq = line.find('='); if (eq == std::string::npos) continue;
+            std::string key = line.substr(7, eq - 7);
+            while (!key.empty() && key.back() == ' ') key.pop_back();
+            if (!dsCarries(key)) continue;
+            size_t v = eq + 1; while (v < line.size() && (line[v] == ' ' || line[v] == '"')) v++;
+            d.vals.push_back({key, std::atof(line.c_str() + v)});
+        }
+        gDsList.push_back(std::move(d));
+    }
+    if (gDsPick >= (int)gDsList.size()) gDsPick = 0;
+}
+const char* dsCharName(int ch) { return ch >= 1 && ch <= 4 ? kChars[ch] : "?"; }
+void dsApply(Game& g, Instance* p) {
+    for (auto& [k, v] : gDsSrc.vals) gset(g, k, v);
+    if (gnum(g, "wyatt_lv") >= 20) gset(g, "xp_max", 12600);
+    auto it = g.d.scriptByName.find("player_stat_adjust_script");
+    if (p && it != g.d.scriptByName.end()) { Ctx c; c.self = p; c.other = p; g.runScript(it->second, c, nullptr, 0); }
+    iset(g, p, "hp", gnum(g, "set_hp")); iset(g, p, "mp", gnum(g, "set_mp"));
+}
+void dsStep(Game& g) {
+    if (gSt != St::Off) { gDsActive = false; return; }
+    const std::string& rn = roomName(g);
+    static bool decided = false, newGame = false;
+    if (rn == "start_game") { gDsActive = false; decided = false; if (!gDsPending) newGame = false; return; }
+    if (rn == "char_room") newGame = true;
+    int ec = objIdx(g, "ending_control");
+    if (gDsActive && ec >= 0 && g.firstOf(ec)) {
+        std::map<int, DsSlot> m = dsSlots();
+        if (m.count(gDsSlotNow) && !m[gDsSlotNow].beaten) { m[gDsSlotNow].beaten = 1; dsWrite(m); logf("[darksouls] vuelta NG+%d vencida\n", gDsLoop); }
+    }
+    if (isMenuRoomPub(rn)) return;
+    int po = objIdx(g, "player_wyatt");
+    Instance* p = po >= 0 ? g.firstOf(po) : nullptr;
+    if (!p || decided) return;
+    decided = true;
+    int slot = (int)gnum(g, "save_current");
+    std::map<int, DsSlot> m = dsSlots();
+    gDsSlotNow = slot;
+    if (newGame) {
+        bool ok = gDsPending && (int)gnum(g, "player_current") == gDsSrc.ch;
+        if (ok) {
+            m[slot] = DsSlot{gDsSrc.loop, 0}; dsWrite(m);
+            gDsActive = true; gDsLoop = gDsSrc.loop; dsApply(g, p);
+            if (gLogroToast) gLogroToast("Dark Souls NG+" + std::to_string(gDsLoop));
+        } else {
+            if (m.count(slot)) { m.erase(slot); dsWrite(m); }
+            gDsActive = false;
+            if (gDsPending && gLogroToast) gLogroToast(std::string(gMods.lang == 1 ? "Dark Souls NO activado: había que elegir a " : "Dark Souls NOT active: you had to pick ") + dsCharName(gDsSrc.ch));
+        }
+    } else {
+        gDsActive = m.count(slot) != 0;
+        if (gDsActive) gDsLoop = m[slot].loop;
+    }
+    gDsPending = false; newGame = false;
+    if (gDsActive) logf("[darksouls] activo en la ranura %d: NG+%d, nivel %d\n", slot, gDsLoop, (int)gnum(g, "wyatt_lv"));
+}
+
 const char* pendingModeLabel() {
+    if (gDsPending) return "-Dark Souls-";
     if (gLv1Pending) return gMods.lang == 1 ? "-Modo Lvl1-" : "-Lvl1 Mode-";
     return gMqPending ? "-Masterquest-" : nullptr;
 }
@@ -460,7 +572,19 @@ const char* pendingModeLabel() {
 bool isMenuRoomPub(const std::string& n);   // debugtour.cpp
 // ---- Masterquest con nivel maximo 99. El juego corta en el 20 dentro del Step del jugador (no sube y deja la barra llena);
 // vm.cpp guarda la experiencia antes de ese Step y aqui, despues, se deshace el corte y se sube igual que lo hace el juego.
-bool mqCap99Active() { return gMqActive && gMqRun.cap99; }
+// Dark Souls: la experiencia se duplica en cada vuelta (NG+1 x2, NG+2 x4, NG+3 x8...)
+double dsXpMult() { return gDsActive && gDsLoop > 0 ? std::ldexp(1.0, std::min(gDsLoop, 20)) : 1.0; }
+bool mqCap99Active() { return (gMqActive && gMqRun.cap99) || gDsActive; }
+// Dark Souls: se llama al terminar nme_difficulty_script (self = el enemigo recien creado)
+void dsScaleEnemy(Game& g, Instance* e) {
+    if (!gDsActive || gDsLoop <= 0 || !e) return;
+    double hp = 1 + 0.5 * gDsLoop, atk = 1 + 0.25 * gDsLoop;
+    auto mul = [&](const char* n, double k) { int v = var(g, n); const Value* x = v >= 0 ? e->vars.get(v) : nullptr; if (x) iset(g, e, n, std::round(x->num() * k)); };
+    int v = var(g, "hp"); double antes = v >= 0 && e->vars.get(v) ? e->vars.get(v)->num() : 0;
+    mul("hp", hp); if (v >= 0 && e->vars.get(v)) iset(g, e, "hp_max", e->vars.get(v)->num());
+    static int avisos = 0; if (avisos < 8 && v >= 0 && e->vars.get(v)) { avisos++; logf("[darksouls] %s: vida %.0f -> %.0f\n", g.d.objects[e->obj].name.c_str(), antes, e->vars.get(v)->num()); }
+    for (const char* n : {"set_atk_str", "set_mag_str", "atk_str", "mag_str"}) mul(n, atk);
+}
 // Experiencia para subir del nivel lv con el tope en 99. Hasta el 19, la del juego (35 x nivel^2); desde el 20, curva plana
 // elegida por el usuario (7-12): 12600 por nivel, unos 996 mil del 20 al 99.
 double mqXpNeed(double lv) { return lv < 20 ? 35 * lv * lv : 12600; }
@@ -564,7 +688,20 @@ bool bossRushModeInput(Game& g, uint32_t b, bool menuOpen) {
             iset(g, c, "intro_page", p); iset(g, c, "intro_menu_fade", 0);
             iset(g, c, "menu_level", p == 2 ? 0 : 1); iset(g, c, "cursor_y", 318); iset(g, c, "menu_delay", 10);
         };
-        if (page == 0) { gOnExtraRow = false; gMqMenu = false; gLv1Pending = gMqPending = false; return false; }   // menu principal: sin cambios
+        if (page == 0) { gOnExtraRow = false; gMqMenu = gDsMenu = false; gLv1Pending = gMqPending = gDsPending = false; return false; }   // menu principal: sin cambios
+        if (gDsMenu) {   // submenu de Dark Souls
+            clearPad();
+            iset(g, c, "menu_level", 0); iset(g, c, "cursor_y", 410);
+            int n = (int)gDsList.size();
+            if (pr & 1) gDsRow = (gDsRow + 2) % 3;
+            if (pr & 2) gDsRow = (gDsRow + 1) % 3;
+            if (n && gDsRow == 0 && (pr & (4 | 8))) gDsPick = (gDsPick + ((pr & 4) ? n - 1 : 1)) % n;
+            if ((pr & 16) && gDsRow == 1 && n) {
+                gDsSrc = gDsList[gDsPick]; gDsMenu = false; gDsPending = true; gLv1Pending = gMqPending = false; toPage(1); gBlock = true;
+                logf("[darksouls] partida nueva desde la ranura %d: NG+%d, personaje %d, %d datos\n", gDsSrc.slot, gDsSrc.loop, gDsSrc.ch, (int)gDsSrc.vals.size());
+            } else if (((pr & 16) && gDsRow == 2) || (pr & 32)) { gDsMenu = false; gBlock = true; }
+            return true;
+        }
         if (gMqMenu) {   // submenu de Masterquest
             clearPad();
             iset(g, c, "menu_level", 0); iset(g, c, "cursor_y", 410);
@@ -578,28 +715,29 @@ bool bossRushModeInput(Game& g, uint32_t b, bool menuOpen) {
             if (dir && gMqRow == 2) gMqSet.any = !gMqSet.any;
             if (dir && gMqRow == 3) gMqSet.cap99 = !gMqSet.cap99;
             if ((pr & 16) && gMqRow == 4) {   // continuar: se elige la dificultad y la partida queda marcada como Masterquest
-                gMqMenu = false; gMqPending = true; gLv1Pending = false; toPage(1); gBlock = true;
+                gMqMenu = false; gMqPending = true; gLv1Pending = gDsPending = false; toPage(1); gBlock = true;
                 logf("[masterquest] partida nueva: x%d, %d extra, %s\n", gMqSet.mult, gMqSet.extra, gMqSet.any ? "cualquier enemigo" : "de la zona");
             } else if (((pr & 16) && gMqRow == 5) || (pr & 32)) { gMqMenu = false; gBlock = true; }
             return true;
         }
         if (page == 2) {   // pagina de modos extra
             clearPad();
-            iset(g, c, "menu_level", 0); iset(g, c, "cursor_x", 320); iset(g, c, "cursor_y", 318 + 46 * gExtraRow);
-            if (pr & (1 | 2)) { gExtraRow = (gExtraRow + ((pr & 1) ? 3 : 1)) % 4; cursorSound(); }
+            iset(g, c, "menu_level", 0); iset(g, c, "cursor_x", 320); iset(g, c, "cursor_y", 314 + 40 * gExtraRow);
+            if (pr & (1 | 2)) { gExtraRow = (gExtraRow + ((pr & 1) ? 4 : 1)) % 5; cursorSound(); }
             else if (pr & 32) { toPage(1); gBlock = true; }
             else if ((pr & 16) && ivar(g, c, "menu_delay") <= 0) {
                 gBlock = true;
                 if (gExtraRow == 0) { gSt = St::Menu; gMenuRow = 0; if (!charAvailable(g, gChar)) gChar = 1; }
-                else if (gExtraRow == 1) { gLv1Pending = true; gLv1NewGame = false; gMqPending = false; toPage(1); logf("[nivel1] partida nueva en modo Nivel 1\n"); }
+                else if (gExtraRow == 1) { gLv1Pending = true; gLv1NewGame = false; gMqPending = gDsPending = false; toPage(1); logf("[nivel1] partida nueva en modo Nivel 1\n"); }
                 else if (gExtraRow == 2) { gMqMenu = true; gMqRow = 0; }
+                else if (gExtraRow == 3) { dsScan(g); gDsMenu = true; gDsRow = 0; }
                 else toPage(1);
             }
             return false;   // sin pausa: la pagina tiene que entrar deslizandose y descontar menu_delay
         }
         if (page != 1) return false;
         int level = (int)ivar(g, c, "menu_level");
-        if (gLv1Pending || gMqPending) {   // modo elegido: solo las cuatro dificultades (Goibniu y Arena son otros modos)
+        if (gLv1Pending || gMqPending || gDsPending) {   // modo elegido: solo las cuatro dificultades (Goibniu y Arena son otros modos)
             if ((pr & 1) && level == 1) { clearPad(); iset(g, c, "menu_level", 4); cursorSound(); gBlock = true; return true; }
             if ((pr & 2) && level >= 4) { clearPad(); iset(g, c, "menu_level", 1); cursorSound(); gBlock = true; return true; }
             return false;
@@ -658,6 +796,7 @@ void bossRushModeStep(Game& g) {
     recorderStep(g);
     lv1Step(g);
     mqStep(g);
+    dsStep(g);
     {   // pruebas en la Vita: save/bossrush_auto arranca el Boss Rush solo en el titulo (Wyatt, modo fiel)
         static int autoState = -1;
         if (autoState < 0) autoState = testFileExists(gSaveDir, "bossrush_auto") ? 1 : 0;
@@ -733,6 +872,37 @@ void bossRushModeStep(Game& g) {
 
 // Capa del runner (pantalla): submenu, marcador y resultados. Devuelve true si dibujo algo.
 bool bossRushModeOverlay(Game& g) {
+    if (gSt == St::Off && gDsMenu) {
+        overlayBegin(g);
+        int W, H; overlaySize(W, H);
+        float x0 = W * 0.5f - 320, y0 = H * 0.5f - 150, x1 = W * 0.5f + 320, y1 = H * 0.5f + 150;
+        overlayRect(0, 0, (float)W, (float)H, 0, 0.5f);
+        overlayRect(x0, y0, x1, y1, 0x201010, 0.94f);
+        overlayRect(x0, y0, x1, y0 + 3, 0x00CCFF, 1);
+        overlayText(g, x0 + 20, y0 + 12, "DARK SOULS", 0.6, 0x00CCFF, 1);
+        bool es = gMods.lang == 1;
+        std::string src = es ? "No hay partidas guardadas" : "No saved games", note;
+        if (!gDsList.empty()) {
+            const DsSource& d = gDsList[gDsPick];
+            src = std::string(es ? "Origen: < Ranura " : "Source: < Slot ") + std::to_string(d.slot) + ", " + dsCharName(d.ch) + (es ? ", nivel " : ", level ") + std::to_string(d.lv) + " >";
+            note = "NG+" + std::to_string(d.loop) + (es ? ": enemigos con vida +" : ": enemy health +") + std::to_string(50 * d.loop) + (es ? " % y daño +" : " % and damage +") + std::to_string(25 * d.loop) + " %";
+            note += (es ? ", experiencia x" : ", experience x") + std::to_string(1L << std::min(d.loop, 20));
+            note += std::string("|") + (es ? "En la selección de personaje, elige a " : "At character select, pick ") + dsCharName(d.ch) + ".";
+        }
+        std::string rows[3] = {src, es ? "Elegir dificultad y empezar" : "Choose difficulty and start", es ? "Volver" : "Back"};
+        for (int k = 0; k < 3; k++) {
+            float y = y0 + 64 + k * 38;
+            if (k == gDsRow) overlayRect(x0 + 10, y - 4, x1 - 10, y + 28, 0x604020, 0.95f);
+            overlayText(g, x0 + 24, y, rows[k], 0.45, k == gDsRow ? 0x00E0FF : 0xFFFFFF, 1);
+        }
+        size_t bar = note.find('|');
+        if (bar != std::string::npos) {
+            overlayText(g, x0 + 20, y0 + 190, note.substr(0, bar), 0.36, 0xD0D0D0, 1);
+            overlayText(g, x0 + 20, y0 + 216, note.substr(bar + 1), 0.36, 0xD0D0D0, 1);
+        }
+        overlayText(g, x0 + 20, y1 - 32, es ? "\x11 elegir - Izq/Der cambiar - \x12 volver. La partida de origen solo se lee." : "\x11 select - Left/Right change - \x12 back. The source save is only read.", 0.35, 0xB0B0B0, 1);
+        return true;
+    }
     if (gSt == St::Off && gMqMenu) {
         overlayBegin(g);
         int W, H; overlaySize(W, H);
