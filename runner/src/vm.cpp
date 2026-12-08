@@ -399,6 +399,25 @@ struct DsHook {
     }
     ~DsHook() { if (g) dsScaleEnemy(*g, self); }
 };
+bool dsSoulBefore(Game& g, double v[5]); void dsSoulAfter(Game& g, const double v[5]); void dsFloor(Game& g);   // bossrush.cpp
+struct DsLimitHook {
+    Game* g = nullptr; bool soul = false; double v[5];
+    DsLimitHook(Game& gm, int codeId) {
+        static int boost = -2, adjust = -1, damage = -1;
+        if (boost == -2) {
+            boost = -1;
+            for (size_t i = 0; i < gm.d.codes.size(); i++) {
+                const std::string& n = gm.d.codes[i].name;
+                if (n == "gml_Script_soul_boost_script") boost = (int)i;
+                if (n == "gml_Script_player_stat_adjust_script") adjust = (int)i;
+                if (n == "gml_Script_player_damage_script") damage = (int)i;
+            }
+        }
+        if (codeId == boost) { soul = dsSoulBefore(gm, v); if (soul) g = &gm; }
+        else if (codeId == adjust || codeId == damage) g = &gm;
+    }
+    ~DsLimitHook() { if (!g) return; if (soul) dsSoulAfter(*g, v); else dsFloor(*g); }
+};
 struct OptMenuHook {
     Game* g = nullptr; Instance* self = nullptr;
     OptMenuHook(Game& gm, int codeId, Instance* s) {
@@ -417,6 +436,7 @@ Value Game::call(int codeId, Ctx ctx, Value* args, int argc) {
     CapHook capHook(*this, codeId, ctx.self);
     DsHook dsHook(*this, codeId, ctx.self);
     DsPanelHook dsPanelHook(*this, codeId, ctx.self);
+    DsLimitHook dsLimitHook(*this, codeId);
     SampFnScope sfs(-1);   // dentro del script ya no se esta en la funcion integrada que lo llamo
     if (aotEnabled && aot[codeId] && !(prof && !profCode.empty())) {   // codigo nativo (sin perfilador por script)
         Value* savedArgs = curArgs; int savedArgc = curArgc; int savedCode = curCode;

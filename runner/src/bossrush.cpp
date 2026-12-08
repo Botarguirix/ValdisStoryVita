@@ -556,7 +556,11 @@ void dsStep(Game& g) {
         }
     } else {
         gDsActive = m.count(slot) != 0;
-        if (gDsActive) gDsLoop = m[slot].loop;
+        if (gDsActive) {
+            gDsLoop = m[slot].loop;
+            auto it = g.d.scriptByName.find("player_stat_adjust_script");   // los atributos se calcularon sin limites
+            if (it != g.d.scriptByName.end()) { Ctx c; c.self = p; c.other = p; g.runScript(it->second, c, nullptr, 0); }
+        }
     }
     gDsPending = false; newGame = false;
     if (gDsActive) logf("[darksouls] activo en la ranura %d: NG+%d, nivel %d\n", slot, gDsLoop, (int)gnum(g, "wyatt_lv"));
@@ -575,6 +579,25 @@ bool isMenuRoomPub(const std::string& n);   // debugtour.cpp
 // Dark Souls: la experiencia se duplica en cada vuelta (NG+1 x2, NG+2 x4, NG+3 x8...)
 double dsXpMult() { return gDsActive && gDsLoop > 0 ? std::ldexp(1.0, std::min(gDsLoop, 20)) : 1.0; }
 bool mqCap99Active() { return (gMqActive && gMqRun.cap99) || gDsActive; }
+static double nivelTope() { return gDsActive ? 999 : 99; }   // Dark Souls llega a 999; Masterquest se queda en 99
+// Dark Souls, limites elegidos por el usuario (8-12): sin ellos, con atributos altos el juego da inmunidad y velocidad sin fin.
+// Las bonificaciones del alma (soul_boost_script) crecen con el nivel; aqui se recorta lo que cada una puede sumar o restar.
+bool dsSoulBefore(Game& g, double v[5]) {
+    if (!gDsActive) return false;
+    const char* n[5] = {"move_speed", "attack_speed", "life_leech_add", "spell_leech_add", "def_add"};
+    for (int i = 0; i < 5; i++) v[i] = gnum(g, n[i]);
+    return true;
+}
+void dsSoulAfter(Game& g, const double v[5]) {
+    const char* n[4] = {"move_speed", "attack_speed", "life_leech_add", "spell_leech_add"};
+    const double max[4] = {0.5, 0.5, 0.2, 0.2};
+    for (int i = 0; i < 4; i++) if (gnum(g, n[i]) > v[i] + max[i]) gset(g, n[i], v[i] + max[i]);
+}
+// Reduccion de dano (fisico y magico) como mucho del 80 %: el multiplicador no baja de 0.2
+void dsFloor(Game& g) {
+    if (!gDsActive) return;
+    for (const char* n : {"def_add", "res_add"}) if (gnum(g, n) < 0.2) gset(g, n, 0.2);
+}
 // Dark Souls: se llama al terminar nme_difficulty_script (self = el enemigo recien creado)
 void dsScaleEnemy(Game& g, Instance* e) {
     if (!gDsActive || gDsLoop <= 0 || !e) return;
@@ -595,7 +618,7 @@ bool mqCapBefore(Game& g, double& xp, double& lv) {
 }
 void mqCapAfter(Game& g, Instance* p, double xp, double lv) {
     double now = gnum(g, "wyatt_lv");
-    if (now < 20 || lv >= 99) return;   // en el 99 se queda el comportamiento del juego (barra llena)
+    if (now < 20 || lv >= nivelTope()) return;   // en el tope se queda el comportamiento del juego (barra llena)
     double need = mqXpNeed(lv);
     gset(g, "xp_max", mqXpNeed(now));   // el Step del juego lo acaba de poner con su formula
     if (now > lv) { gset(g, "xp", xp - need); return; }   // subio el propio juego (19 -> 20): se conserva lo que sobra
@@ -613,11 +636,11 @@ void mqCapAfter(Game& g, Instance* p, double xp, double lv) {
         iset(g, c, "lv_slide", 1); iset(g, c, "lv_delay", 60);
         if (p) { iset(g, c, "lv_x", p->x); iset(g, c, "lv_y", p->y - 192); }
     }
-    logf("[masterquest] nivel %.0f (tope 99)\n", lv + 1);
+    logf("[nivel] %.0f (tope %.0f)\n", lv + 1, nivelTope());
 }
 // Pantalla de Estado: a partir del 20 el juego escribe "MAX"; con el tope en 99 se muestra la experiencia
 std::string mqXpText(Game& g) {
-    if (!mqCap99Active() || gnum(g, "wyatt_lv") >= 99) return "";
+    if (!mqCap99Active() || gnum(g, "wyatt_lv") >= nivelTope()) return "";
     return std::to_string((long long)gnum(g, "xp")) + "/" + std::to_string((long long)gnum(g, "xp_max"));
 }
 bool lv1Active() { return gLv1Active; }   // vm.cpp: experiencia congelada en modo Nivel 1

@@ -23,7 +23,7 @@ This is the English version. The [Spanish roadmap](ROADMAP.md) keeps the detaile
 
 ## Future: Dark Souls mode (requested by the user, 30 Nov)
 
-🖥️ **Phase 1 done (8 Dec), tested on PC only.** New Game → Extra Modes → **Dark Souls**: pick a source save and the same character. Level, attributes, skills, weapons, spells, gear and souls are kept; the story starts over. Each run adds +50% enemy health and +25% damage and doubles experience (enemies, bosses and rewards): x2, x4, x8…; NG+ counter in `save/darksouls.txt`; level cap 99 for now. Seen on PC: menus, a level 20 Wyatt carried over and scaled enemy health (25 → 38). Not tested: reloading the slot, the counter rising on victory, damage taken, bosses and the Vita. Pending: phase 2 (level 999) and phase 3 (repeatable skill points).
+🖥️ **Phase 1 done (8 Dec), tested on PC only.** New Game → Extra Modes → **Dark Souls**: pick a source save and the same character. Level, attributes, skills, weapons, spells, gear and souls are kept; the story starts over. Each run adds +50% enemy health and +25% damage and doubles experience (enemies, bosses and rewards): x2, x4, x8…; NG+ counter in `save/darksouls.txt`; level cap 999, with limits to avoid immunity and runaway speed: damage reduction at most 80%, and soul bonuses add at most +0.5 speed (movement and attack) and +0.2 life and mana leech. Seen on PC: menus, a level 20 Wyatt carried over and scaled enemy health (25 → 38). Not tested: reloading the slot, the counter rising on victory, damage taken, bosses and the Vita. Pending: phase 3 (repeatable skill points).
 
 | # | Idea |
 |---|---|
