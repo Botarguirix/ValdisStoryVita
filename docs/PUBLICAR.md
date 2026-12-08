@@ -465,3 +465,32 @@ Port nativo de **Valdis Story: Abyssal City** para PS Vita: un runner propio de 
 - [ ] Conversión desde cero con este VPK (se probó con la versión AOT, que usa el mismo código de conversión).
 - [x] Revisar las notas con lo último que se haya medido (sección "Estado").
 - [x] VPK público recompilado y probado en la Vita el 19-11 (carga partida y combate en la Arena; ~40 pasos/s en jefes).
+
+## Release v1.1.0 (8-12)
+
+Etiqueta `v1.1.0`, título `Valdis Story PSVITA 1.1.0`, marcado como Latest. VPK público (intérprete): `releasesvita_1.1.0.vpk`. Nunca subir el AOT.
+
+### Notas
+
+```markdown
+## Valdis Story PSVITA 1.1.0
+
+Port nativo de **Valdis Story: Abyssal City** para PS Vita. **No incluye el juego:** necesitas tu copia legal de Steam (ver README). Proyecto de fans sin ánimo de lucro, escrito por IA con Claude Code; el usuario dirige y prueba en una PS Vita real.
+
+### Novedades
+- **Modo Dark Souls** (Nueva partida → Modos extra): New Game+ encadenado desde una partida tuya. Conservas nivel, atributos, habilidades, armas y equipo; cada vuelta, enemigos con +50 % de vida y +25 % de daño, y experiencia x2, x4, x8…
+- Nivel máximo **999** en Dark Souls, con límites: reducción de daño como mucho 80 % y bonificaciones del alma acotadas.
+- 15 fuentes libres (SIL OFL 1.1) en MODS → Fuente, y tus propias `.ttf`.
+- Curva de experiencia plana desde el nivel 20 y submenú de Masterquest también en inglés.
+
+### Pruebas
+- Este VPK se probó en una PS Vita: arranque, menú de Dark Souls, herencia de la partida, vida de los enemigos y experiencia doble en una sala con combate.
+- El **nivel 999 y sus límites solo se han comprobado en PC**.
+- Sin probar: jefes en Dark Souls, el contador de vueltas al vencer y el daño recibido.
+
+### Pendiente
+- Fase 3: repetir puntos en una misma habilidad.
+
+### Instalación
+Instala el VPK con VitaShell y sigue los pasos del README. Tus partidas se conservan.
+```
