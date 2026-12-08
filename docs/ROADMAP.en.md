@@ -2,7 +2,7 @@
 
 [Español](ROADMAP.md) · **English**
 
-Updated: 2026-12-08. Version: **1.2.0**.
+Updated: 2026-12-08. Version: **1.3.0**.
 
 Legend: ✅ verified ON THE VITA · 🖥️ tested on PC only · ⬜ pending · 🔶 improved, something left
 
@@ -23,7 +23,7 @@ This is the English version. The [Spanish roadmap](ROADMAP.md) keeps the detaile
 
 ## Future: Dark Souls mode (requested by the user, 30 Nov)
 
-**Phases 1 and 2 done (8 Dec).** On Vita: menu, carry-over, slot reload, enemy health and double experience; level 999 and limits on PC only. New Game → Extra Modes → **Dark Souls**: pick a source save and the same character. Level, attributes, skills, weapons, spells, gear and souls are kept; the story starts over. Each run adds +50% enemy health and +25% damage and doubles experience (enemies, bosses and rewards): x2, x4, x8…; NG+ counter in `save/darksouls.txt`; level cap 999, with limits to avoid immunity and runaway speed: damage reduction at most 80%, and soul bonuses add at most +0.5 speed (movement and attack) and +0.2 life and mana leech. Seen on PC: menus, a level 20 Wyatt carried over and scaled enemy health (25 → 38). Not tested: the counter rising on victory, damage taken and bosses. Pending: phase 3 (repeatable skill points).
+**Phases 1, 2 and 3 done (8 Dec).** Phase 3: another point in a learned skill raises its effect along a flattening curve (+7% at 1 point, +140% at 25, +275% at 99; each icon shows the points spent), on 36 skills: 26 stat skills and 10 combat ones (seen on Vita: spending the point and the on-screen text; saving and reloading extras not tested). On Vita: menu, carry-over, slot reload, enemy health and double experience; level 999 and limits on PC only. New Game → Extra Modes → **Dark Souls**: pick a source save and the same character. Level, attributes, skills, weapons, spells, gear and souls are kept; the story starts over. Each run adds +50% enemy health and +25% damage and doubles experience (enemies, bosses and rewards): x2, x4, x8…; NG+ counter in `save/darksouls.txt`; level cap 999, with limits to avoid immunity and runaway speed: damage reduction at most 80%, and soul bonuses add at most +0.5 speed (movement and attack) and +0.2 life and mana leech. Seen on PC: menus, a level 20 Wyatt carried over and scaled enemy health (25 → 38). Not tested: the counter rising on victory, damage taken and bosses. Pending: a different percentage per skill.
 
 | # | Idea |
 |---|---|

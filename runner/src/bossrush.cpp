@@ -16,6 +16,7 @@
 #include "bgio.h"
 #include "gfx.h"
 #include "debugtour.h"
+#include <cmath>
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -521,6 +522,48 @@ void dsScan(Game& g) {
     }
     if (gDsPick >= (int)gDsList.size()) gDsPick = 0;
 }
+// ---- Dark Souls, fase 3: puntos repetibles. Con la habilidad ya aprendida, gastar otro punto sube su efecto segun una curva
+// base (hasta 99 veces). Solo las 26 cuyo efecto es un numero en el calculo de atributos: alli el juego multiplica por
+// global.X_on, que durante ese calculo vale 1 + 0.05 x extras y despues vuelve a 1 (el resto del juego sigue viendo 1).
+const char* const kDsSkills[] = {"affliction", "attuned", "carapace", "command", "cunning", "efficiency", "exploit", "fate", "grip",
+    "heart", "iron", "juggernaut", "l_shield", "leech", "muscle", "razor", "recovery", "regenerate", "ruin", "sage", "spirit",
+    "stab", "steal", "tough", "warlord", "wisdom"};
+const int kDsExtraMax = 99; const double kDsExtraTope = 2.75, kDsExtraSuave = 40.0;
+// Bono (sobre el efecto base) con n puntos extra: curva que se aplana; vale kDsExtraTope con kDsExtraMax puntos.
+double dsBono(int n) { return kDsExtraTope * (1 - std::exp(-n / kDsExtraSuave)) / (1 - std::exp(-kDsExtraMax / kDsExtraSuave)); }
+int dsBonoPct(int n) { return int(dsBono(n) * 100 + 0.5); }
+std::string dsPaso(int n) { char b[16]; std::snprintf(b, sizeof b, "%.1f", (dsBono(n + 1) - dsBono(n)) * 100); return b; }
+// Posicion en el arbol (skill_learn_*_script): personaje, columna (menu_level), fila (menu_row)
+struct DsPos { int ch, col, row; const char* skill; int x, y; };   // x, y: icono respecto a menu_x, menu_y (X_skill_ui_script)
+const DsPos kDsPos[] = {
+    {1, 2, 1, "grip", 68, 188}, {1, 2, 3, "cunning", 220, 188}, {1, 2, 4, "tough", 327, 188}, {1, 2, 5, "muscle", 403, 188}, {1, 2, 6, "iron", 479, 188}, {1, 2, 7, "spirit", 586, 188}, {1, 2, 8, "wisdom", 662, 188}, {1, 2, 9, "heart", 738, 188}, {1, 3, 3, "razor", 144, 275}, {1, 3, 8, "regenerate", 403, 275}, {1, 3, 9, "l_shield", 453, 275}, {1, 3, 12, "efficiency", 612, 275}, {1, 3, 13, "attuned", 662, 275}, {1, 3, 14, "affliction", 712, 275}, {1, 4, 7, "recovery", 433, 356}, {1, 4, 9, "steal", 572, 356}, {1, 4, 11, "ruin", 692, 356}, {1, 4, 12, "leech", 752, 356}, {1, 5, 2, "warlord", 144, 445}, {1, 5, 5, "juggernaut", 403, 445}, {1, 5, 8, "sage", 662, 445},
+    {2, 2, 2, "grip", 144, 188}, {2, 2, 4, "tough", 327, 188}, {2, 2, 5, "muscle", 403, 188}, {2, 2, 6, "iron", 479, 188}, {2, 2, 8, "wisdom", 662, 188}, {2, 3, 8, "regenerate", 403, 275}, {2, 3, 9, "l_shield", 453, 275}, {2, 3, 12, "efficiency", 612, 275}, {2, 3, 13, "attuned", 662, 275}, {2, 4, 1, "exploit", 54, 356}, {2, 4, 11, "fate", 692, 356}, {2, 5, 8, "sage", 662, 445},
+    {3, 2, 3, "cunning", 220, 188}, {3, 2, 4, "tough", 327, 188}, {3, 2, 6, "iron", 479, 188}, {3, 2, 7, "carapace", 586, 188}, {3, 2, 8, "wisdom", 662, 188}, {3, 3, 12, "razor", 612, 275}, {3, 3, 13, "attuned", 662, 275}, {3, 3, 14, "command", 712, 275}, {3, 4, 9, "stab", 572, 356}, {3, 4, 11, "fate", 692, 356}, {3, 5, 8, "sage", 662, 445},
+    {4, 2, 4, "tough", 327, 188}, {4, 2, 5, "muscle", 403, 188}, {4, 2, 6, "iron", 479, 188}, {4, 2, 8, "wisdom", 662, 188}, {4, 2, 9, "heart", 738, 188}, {4, 3, 8, "regenerate", 403, 275}, {4, 3, 14, "affliction", 712, 275}, {4, 4, 7, "recovery", 433, 356}, {4, 4, 11, "ruin", 692, 356}, {4, 4, 12, "leech", 752, 356}, {4, 5, 5, "juggernaut", 403, 445},
+    // de combate
+    {1, 2, 2, "tenacity", 144, 188}, {1, 4, 2, "shatter", 114, 356},
+    {2, 3, 15, "empower", 762, 275}, {2, 4, 4, "finisher", 234, 356}, {2, 4, 12, "greater", 752, 356}, {2, 5, 3, "monk", 200, 445},
+    {3, 2, 9, "lord", 738, 188}, {3, 3, 11, "void", 562, 275},
+    {4, 3, 6, "flinch", 303, 275}, {4, 3, 10, "ind", 503, 275},
+};
+std::map<std::string, int> gDsExtra;   // extras de la partida activa
+std::map<int, std::map<std::string, int>> dsExtraFile() {
+    std::map<int, std::map<std::string, int>> m;
+    if (FILE* f = std::fopen((gSaveDir + "/darksouls_skills.txt").c_str(), "r")) {
+        int slot, n; char name[40];
+        while (std::fscanf(f, "%d %39s %d", &slot, name, &n) == 3) m[slot][name] = std::max(0, std::min(kDsExtraMax, n));
+        std::fclose(f);
+    }
+    return m;
+}
+// Se escribe cuando el juego guarda la partida: si se sale sin guardar, vuelven los puntos y no quedan los extras
+void dsExtraWrite(int slot) {
+    auto m = dsExtraFile(); m[slot] = gDsExtra;
+    if (FILE* f = std::fopen((gSaveDir + "/darksouls_skills.txt").c_str(), "w")) {
+        for (auto& [s, sk] : m) for (auto& [name, n] : sk) if (n > 0) std::fprintf(f, "%d %s %d\n", s, name.c_str(), n);
+        std::fclose(f);
+    }
+}
 const char* dsCharName(int ch) { return ch >= 1 && ch <= 4 ? kChars[ch] : "?"; }
 void dsApply(Game& g, Instance* p) {
     for (auto& [k, v] : gDsSrc.vals) gset(g, k, v);
@@ -552,6 +595,7 @@ void dsStep(Game& g) {
         bool ok = gDsPending && (int)gnum(g, "player_current") == gDsSrc.ch;
         if (ok) {
             m[slot] = DsSlot{gDsSrc.loop, 0}; dsWrite(m);
+            { auto ex = dsExtraFile(); gDsExtra = ex[gDsSrc.slot]; dsExtraWrite(slot); }   // los extras tambien se heredan
             gDsActive = true; gDsLoop = gDsSrc.loop; dsApply(g, p);
             if (gLogroToast) gLogroToast("Dark Souls NG+" + std::to_string(gDsLoop));
         } else {
@@ -563,6 +607,7 @@ void dsStep(Game& g) {
         gDsActive = m.count(slot) != 0;
         if (gDsActive) {
             gDsLoop = m[slot].loop;
+            gDsExtra = dsExtraFile()[slot];
             auto it = g.d.scriptByName.find("player_stat_adjust_script");   // los atributos se calcularon sin limites
             if (it != g.d.scriptByName.end()) { Ctx c; c.self = p; c.other = p; g.runScript(it->second, c, nullptr, 0); }
         }
@@ -587,6 +632,100 @@ bool mqCap99Active() { return (gMqActive && gMqRun.cap99) || gDsActive; }
 static double nivelTope() { return gDsActive ? 999 : 99; }   // Dark Souls llega a 999; Masterquest se queda en 99
 // Dark Souls, limites elegidos por el usuario (8-12): sin ellos, con atributos altos el juego da inmunidad y velocidad sin fin.
 // Las bonificaciones del alma (soul_boost_script) crecen con el nivel; aqui se recorta lo que cada una puede sumar o restar.
+// Fase 3 (vm.cpp): X_on = 1 + extras mientras se calculan los atributos
+void dsSkillScale(Game& g, bool on) {
+    if (!gDsActive) return;
+    for (auto& [name, n] : gDsExtra) {
+        std::string v = name + "_on";
+        double x = gnum(g, v);
+        if (on && x == 1) gset(g, v, 1 + dsBono(n));
+        else if (!on && x > 1) gset(g, v, 1);
+    }
+}
+static const char* dsSkillAt(Game& g, Instance* m) {
+    int vc = var(g, "menu_level"), vr = var(g, "menu_row");
+    const Value* c = vc >= 0 && m ? m->vars.get(vc) : nullptr; const Value* r = vr >= 0 && m ? m->vars.get(vr) : nullptr;
+    if (!c || !r) return nullptr;
+    int ch = (int)gnum(g, "player_current");
+    for (const DsPos& p : kDsPos) if (p.ch == ch && p.col == (int)c->num() && p.row == (int)r->num()) return p.skill;
+    return nullptr;
+}
+// Al entrar en learn_skill_script: si la habilidad ya estaba aprendida (el juego no hace nada), el punto va a mejorarla
+void dsSkillBuy(Game& g, Instance* menu) {
+    if (!gDsActive) return;
+    const char* s = dsSkillAt(g, menu);
+    if (!s || gnum(g, std::string(s) + "_on") != 1 || gnum(g, "point_skill") <= 0) return;
+    int& n = gDsExtra[s];
+    if (n >= kDsExtraMax) return;
+    n++; gset(g, "point_skill", gnum(g, "point_skill") - 1);
+    auto it = g.d.scriptByName.find("player_stat_adjust_script");
+    if (it != g.d.scriptByName.end()) { Ctx c; c.self = menu; c.other = menu; g.runScript(it->second, c, nullptr, 0); }
+    logf("[darksouls] habilidad %s: +%d %%\n", s, dsBonoPct(n));
+    if (gLogroToast) gLogroToast("+" + std::to_string(dsBonoPct(n)) + " %  (" + std::to_string(n) + "/" + std::to_string(kDsExtraMax) + ")");
+}
+void dsSkillSaved(Game& g) { if (gDsActive) dsExtraWrite((int)gnum(g, "save_current")); }
+static std::string gDsSkillInfo; static int gDsSkillInfoFrames = 0;
+void dsSkillDraw(Game& g, Instance* menu) {   // texto de la pantalla de habilidades
+    if (!gDsActive) return;
+    const char* s = dsSkillAt(g, menu);
+    int vc = var(g, "menu_level"); const Value* c = vc >= 0 && menu ? menu->vars.get(vc) : nullptr;
+    if (!c || c->num() < 2) return;
+    bool es = gMods.lang == 1;
+    if (!s) gDsSkillInfo = es ? "Dark Souls: esta habilidad no admite puntos extra" : "Dark Souls: this skill takes no extra points";
+    else if (gnum(g, std::string(s) + "_on") == 0) gDsSkillInfo = es ? "Dark Souls: al aprenderla podrás mejorarla" : "Dark Souls: learn it first to upgrade it";
+    else {
+        int n = gDsExtra.count(s) ? gDsExtra[s] : 0;
+        gDsSkillInfo = "Dark Souls: +" + std::to_string(dsBonoPct(n)) + " % (" + std::to_string(n) + "/" + std::to_string(kDsExtraMax) + ")"
+            + (n < kDsExtraMax ? (es ? "  -  \x11 gasta 1 punto: +" + dsPaso(n) + " %" : "  -  \x11 spend 1 point: +" + dsPaso(n) + " %") : (es ? "  -  máximo" : "  -  max"));
+    }
+    gDsSkillInfoFrames = 3;
+}
+// Contador junto a cada icono. Se dibuja al terminar draw_skill_menu_script, en las coordenadas del menu del juego.
+void dsSkillCounts(Game& g, Instance* menu) {
+    if (!gDsActive || !menu) return;
+    int vx = var(g, "menu_x"), vy = var(g, "menu_y");
+    const Value* mx = vx >= 0 ? menu->vars.get(vx) : nullptr; const Value* my = vy >= 0 ? menu->vars.get(vy) : nullptr;
+    if (!mx || !my) return;
+    int ch = (int)gnum(g, "player_current");
+    for (const DsPos& p : kDsPos) {
+        auto it = p.ch == ch ? gDsExtra.find(p.skill) : gDsExtra.end();
+        if (it == gDsExtra.end() || it->second <= 0) continue;
+        std::string t = std::to_string(it->second);
+        double x = mx->num() + p.x + 6, y = my->num() + p.y + 6;
+        overlayRect((float)x - 2, (float)y, (float)x + 10 * t.size() + 2, (float)y + 17, 0, 0.85f);
+        overlayText(g, x, y, t, 0.4, 0x00E0FF, 1);
+    }
+}
+void dsSkillOverlay(Game& g) {
+    if (gDsSkillInfoFrames <= 0) return;
+    gDsSkillInfoFrames--;
+    overlayBegin(g);
+    int W, H; overlaySize(W, H);
+    overlayRect(W * 0.5f - 300, 2, W * 0.5f + 300, 28, 0, 0.8f);
+    overlayText(g, W * 0.5f - 290, 5, gDsSkillInfo, 0.4, 0x00E0FF, 1);
+}
+// Habilidades de combate: su numero se usa dentro de scripts concretos (no en los atributos). X_on solo se escala mientras
+// corre uno de esos codigos, y vuelve a 1 en cualquier otro que se llame desde dentro (muchos preguntan "== 1").
+// El orden de los bits es el de la tabla de vm.cpp.
+static const char* const kDsCombat[] = {"empower", "finisher", "flinch", "greater", "ind", "lord", "monk", "shatter", "tenacity", "void"};
+static uint32_t gDsCombatCur = 0;
+bool dsCombatActive() { return gDsCombatCur != 0 || (gDsActive && !gDsExtra.empty()); }
+uint32_t dsCombatSet(Game& g, uint32_t mask) {
+    uint32_t prev = gDsCombatCur;
+    if (mask == prev) return prev;
+    for (int i = 0; i < 10; i++) {
+        uint32_t bit = 1u << i;
+        if ((mask & bit) == (prev & bit)) continue;
+        auto it = gDsExtra.find(kDsCombat[i]);
+        if (it == gDsExtra.end() || it->second <= 0) continue;
+        std::string v = std::string(kDsCombat[i]) + "_on";
+        double x = gnum(g, v);
+        if ((mask & bit) && x == 1) gset(g, v, 1 + dsBono(it->second));
+        else if (!(mask & bit) && x > 1) gset(g, v, 1);
+    }
+    gDsCombatCur = mask;
+    return prev;
+}
 bool dsSoulBefore(Game& g, double v[5]) {
     if (!gDsActive) return false;
     const char* n[5] = {"move_speed", "attack_speed", "life_leech_add", "spell_leech_add", "def_add"};
@@ -598,10 +737,10 @@ void dsSoulAfter(Game& g, const double v[5]) {
     const double max[4] = {0.5, 0.5, 0.2, 0.2};
     for (int i = 0; i < 4; i++) if (gnum(g, n[i]) > v[i] + max[i]) gset(g, n[i], v[i] + max[i]);
 }
-// Reduccion de dano (fisico y magico) como mucho del 80 %: el multiplicador no baja de 0.2
+// Reduccion de dano (fisico y magico) y de coste de mana como mucho del 80 %: el multiplicador no baja de 0.2
 void dsFloor(Game& g) {
     if (!gDsActive) return;
-    for (const char* n : {"def_add", "res_add"}) if (gnum(g, n) < 0.2) gset(g, n, 0.2);
+    for (const char* n : {"def_add", "res_add", "mana_cost_mult"}) if (gnum(g, n) < 0.2) gset(g, n, 0.2);
 }
 // Dark Souls: se llama al terminar nme_difficulty_script (self = el enemigo recien creado)
 void dsScaleEnemy(Game& g, Instance* e) {
@@ -900,6 +1039,7 @@ void bossRushModeStep(Game& g) {
 
 // Capa del runner (pantalla): submenu, marcador y resultados. Devuelve true si dibujo algo.
 bool bossRushModeOverlay(Game& g) {
+    dsSkillOverlay(g);
     if (gSt == St::Off && gDsMenu) {
         overlayBegin(g);
         int W, H; overlaySize(W, H);

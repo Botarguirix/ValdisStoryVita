@@ -2,7 +2,7 @@
 
 **Español** · [English](ROADMAP.en.md)
 
-Actualizado: 2026-12-08. Versión: **1.2.0**.
+Actualizado: 2026-12-08. Versión: **1.3.0**.
 
 Leyenda: ✅ verificado EN LA VITA · 🖥️ solo probado en PC · ⬜ pendiente · 🔶 mejorado, pero queda algo
 
@@ -21,7 +21,7 @@ Leyenda: ✅ verificado EN LA VITA · 🖥️ solo probado en PC · ⬜ pendient
 
 ## Futuro: modo Dark Souls (pedido del usuario, 30-11)
 
-**Fases 1 y 2 hechas (8-12).** En la Vita: menú, herencia, recarga de la ranura, vida de enemigos y experiencia doble; el nivel 999 y los límites, solo en PC. Nueva partida → Modos extra → **Dark Souls**: se elige la partida de origen y el mismo personaje. Se heredan nivel, atributos, habilidades, armas, hechizos, equipo y almas; la historia empieza de cero. Cada vuelta, enemigos con +50 % de vida y +25 % de daño y la experiencia (enemigos, jefes y recompensas) se duplica: x2, x4, x8…; contador NG+ en `save/darksouls.txt`; nivel máximo 999, con límites para que no haya inmunidad ni velocidad sin fin: reducción de daño como mucho 80 %, y las bonificaciones del alma suman como mucho +0.5 de velocidad (movimiento y ataque) y +0.2 de robo de vida y maná. Visto en PC: menús, Wyatt de nivel 20 heredado y vida de enemigos escalada (25 → 38). Sin probar: subida del contador al vencer, daño recibido y jefes. Pendiente: fase 3 (puntos repetibles en habilidades).
+**Fases 1, 2 y 3 hechas (8-12).** Fase 3: otro punto en una habilidad aprendida sube su efecto según una curva que se aplana (+7 % con 1 punto, +140 % con 25, +275 % con 99; cada icono muestra los puntos gastados), en 36: las 26 de atributos y 10 de combate (visto en la Vita: gastar el punto y los textos; guardar y recargar los extras, sin probar). En la Vita: menú, herencia, recarga de la ranura, vida de enemigos y experiencia doble; el nivel 999 y los límites, solo en PC. Nueva partida → Modos extra → **Dark Souls**: se elige la partida de origen y el mismo personaje. Se heredan nivel, atributos, habilidades, armas, hechizos, equipo y almas; la historia empieza de cero. Cada vuelta, enemigos con +50 % de vida y +25 % de daño y la experiencia (enemigos, jefes y recompensas) se duplica: x2, x4, x8…; contador NG+ en `save/darksouls.txt`; nivel máximo 999, con límites para que no haya inmunidad ni velocidad sin fin: reducción de daño como mucho 80 %, y las bonificaciones del alma suman como mucho +0.5 de velocidad (movimiento y ataque) y +0.2 de robo de vida y maná. Visto en PC: menús, Wyatt de nivel 20 heredado y vida de enemigos escalada (25 → 38). Sin probar: subida del contador al vencer, daño recibido y jefes. Pendiente: porcentajes distintos por habilidad.
 
 | # | Idea |
 |---|---|

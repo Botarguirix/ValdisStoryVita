@@ -418,6 +418,45 @@ struct DsLimitHook {
     }
     ~DsLimitHook() { if (!g) return; if (soul) dsSoulAfter(*g, v); else dsFloor(*g); }
 };
+void dsSkillScale(Game& g, bool on); void dsSkillBuy(Game& g, Instance* menu); void dsSkillSaved(Game& g); void dsSkillDraw(Game& g, Instance* menu); void dsSkillCounts(Game& g, Instance* menu);
+struct DsSkillHook {   // Dark Souls, puntos repetibles
+    Game* g = nullptr; int kind = 0; Instance* self = nullptr;
+    DsSkillHook(Game& gm, int codeId, Instance* s) {
+        static int code[4] = {-2, -1, -1, -1};
+        if (code[0] == -2) {
+            const char* n[4] = {"gml_Script_player_stat_adjust_script", "gml_Script_save_player_script", "gml_Script_learn_skill_script", "gml_Script_draw_skill_menu_script"};
+            code[0] = -1;
+            for (size_t i = 0; i < gm.d.codes.size(); i++) for (int k = 0; k < 4; k++) if (gm.d.codes[i].name == n[k]) code[k] = (int)i;
+        }
+        if (codeId == code[0]) { g = &gm; kind = 1; dsSkillScale(gm, true); }
+        else if (codeId == code[1]) { g = &gm; kind = 2; }
+        else if (codeId == code[2]) dsSkillBuy(gm, s);
+        else if (codeId == code[3]) { g = &gm; kind = 3; self = s; dsSkillDraw(gm, s); }
+    }
+    ~DsSkillHook() { if (kind == 1) dsSkillScale(*g, false); else if (kind == 2) dsSkillSaved(*g); else if (kind == 3) dsSkillCounts(*g, self); }
+};
+bool dsCombatActive(); uint32_t dsCombatSet(Game& g, uint32_t mask);   // bossrush.cpp
+struct DsCombatHook {
+    Game* g = nullptr; uint32_t prev = 0;
+    DsCombatHook(Game& gm, int codeId) {
+        if (!dsCombatActive()) return;
+        static std::vector<uint16_t> mask;
+        if (mask.empty()) {
+            // bits: 0 empower, 1 finisher, 2 flinch, 3 greater, 4 ind, 5 lord, 6 monk, 7 shatter, 8 tenacity, 9 void
+            static const struct { const char* code; uint16_t bits; } t[] = {
+                {"gml_Script_nme_damage_script", 1}, {"gml_Object_player_atk_melee_Alarm_3", 2}, {"gml_Script_limit_magic_script", 2},
+                {"gml_Script_limit_melee_script", 2}, {"gml_Script_shadow_slashed_script", 2}, {"gml_Script_nme_atk_script", 4},
+                {"gml_Object_player_atk_melee_Create_0", 8 | 64 | 128 | 256 | 512}, {"gml_Script_reina_spells_script", 8},
+                {"gml_Script_nme_mag_script", 16}, {"gml_Object_npc_summon_banshee_Create_0", 32}, {"gml_Object_npc_summon_banshee_Step_0", 32},
+                {"gml_Object_npc_summon_demon_Create_0", 32}, {"gml_Object_npc_summon_demon_Step_0", 32}, {"gml_Object_npc_summon_minion_Create_0", 32},
+                {"gml_Object_npc_summon_minion_Step_0", 32}, {"gml_Object_npc_summon_servant_Step_0", 32}};
+            mask.assign(gm.d.codes.size(), 0);
+            for (size_t i = 0; i < gm.d.codes.size(); i++) for (auto& e : t) if (gm.d.codes[i].name == e.code) mask[i] = e.bits;
+        }
+        g = &gm; prev = dsCombatSet(gm, codeId >= 0 && codeId < (int)mask.size() ? mask[codeId] : 0);
+    }
+    ~DsCombatHook() { if (g) dsCombatSet(*g, prev); }
+};
 struct OptMenuHook {
     Game* g = nullptr; Instance* self = nullptr;
     OptMenuHook(Game& gm, int codeId, Instance* s) {
@@ -437,6 +476,8 @@ Value Game::call(int codeId, Ctx ctx, Value* args, int argc) {
     DsHook dsHook(*this, codeId, ctx.self);
     DsPanelHook dsPanelHook(*this, codeId, ctx.self);
     DsLimitHook dsLimitHook(*this, codeId);
+    DsSkillHook dsSkillHook(*this, codeId, ctx.self);
+    DsCombatHook dsCombatHook(*this, codeId);
     SampFnScope sfs(-1);   // dentro del script ya no se esta en la funcion integrada que lo llamo
     if (aotEnabled && aot[codeId] && !(prof && !profCode.empty())) {   // codigo nativo (sin perfilador por script)
         Value* savedArgs = curArgs; int savedArgc = curArgc; int savedCode = curCode;
